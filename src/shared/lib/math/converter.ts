@@ -26,6 +26,7 @@ import {
 } from './matrix-delimiters';
 import { normalizeOmmlMath } from './omml-normalizer';
 import { prepareNaryOperators } from './script-structure';
+import { normalizeUprightMathMlIdentifiers } from './upright-identifiers';
 
 type DocxMathChild =
 	| MathFraction
@@ -38,25 +39,6 @@ type DocxMathChild =
 	| MathSuperScript;
 
 let mathJaxInstance: MathJaxApi | undefined;
-const UPRIGHT_OPERATOR_COMMANDS = new Set([
-	'\\arccos',
-	'\\arcsin',
-	'\\arctan',
-	'\\cos',
-	'\\cosh',
-	'\\exp',
-	'\\lg',
-	'\\lim',
-	'\\ln',
-	'\\log',
-	'\\max',
-	'\\min',
-	'\\sin',
-	'\\sinh',
-	'\\sup',
-	'\\tan',
-	'\\tanh',
-]);
 const EXPLICIT_MATH_SPACES = new Map([
 	['\\quad', ['\uE000', '\u2003']],
 	['\\qquad', ['\uE001', '\u2003\u2003']],
@@ -258,7 +240,47 @@ function buildLimitLower(item: Element): MathLimitLower {
 	});
 }
 
-export function convertOmml2Math(ommlString: string): DocxMath {
+export interface MathConvertOptions {
+	fontSizeHalfPoints?: number;
+}
+
+const WORD_ML_NS =
+	'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+
+function applyMathFontSize(
+	mathElement: Element,
+	fontSizeHalfPoints: number,
+): void {
+	const document = mathElement.ownerDocument;
+	const sizeVal = String(Math.round(fontSizeHalfPoints));
+	for (const run of [...mathElement.getElementsByTagName('m:r')]) {
+		let rPr = [...run.children].find(child => child.tagName === 'w:rPr');
+		if (!rPr) {
+			rPr = document.createElementNS(WORD_ML_NS, 'w:rPr');
+			const mathText = [...run.children].find(
+				child => child.tagName === 'm:t',
+			);
+			if (mathText) {
+				run.insertBefore(rPr, mathText);
+			} else {
+				run.appendChild(rPr);
+			}
+		}
+		for (const tag of ['w:sz', 'w:szCs']) {
+			let sz = [...rPr.children].find(child => child.tagName === tag);
+			if (!sz) {
+				sz = document.createElementNS(WORD_ML_NS, tag);
+				rPr.appendChild(sz);
+			}
+			sz.setAttribute('w:val', sizeVal);
+		}
+	}
+}
+
+export function convertOmml2Math(
+	ommlString: string,
+	options?: MathConvertOptions,
+): DocxMath {
 	const document = new JSDOM(ommlString, { contentType: 'text/xml' }).window
 		.document;
 	const mathElement = document.getElementsByTagName('m:oMath')[0];
@@ -266,12 +288,18 @@ export function convertOmml2Math(ommlString: string): DocxMath {
 		throw new Error('Malformed OMML: m:oMath not found.');
 	}
 	normalizeOmmlMath(mathElement);
+	if (options?.fontSizeHalfPoints !== undefined) {
+		applyMathFontSize(mathElement, options.fontSizeHalfPoints);
+	}
 	return new DocxMath({
 		children: convertChildren(mathElement.children),
 	});
 }
 
-export function convertMathMl2Math(mathMlString: string): DocxMath {
+export function convertMathMl2Math(
+	mathMlString: string,
+	options?: MathConvertOptions,
+): DocxMath {
 	const mathMl = new JSDOM(mathMlString, { contentType: 'text/xml' }).window
 		.document;
 	const mathError = mathMl.getElementsByTagName('merror')[0];
@@ -311,25 +339,7 @@ export function convertMathMl2Math(mathMlString: string): DocxMath {
 		marker.textContent = replacement[0];
 		space.replaceWith(marker);
 	}
-	for (const identifier of [
-		...mathMl.getElementsByTagName('mi'),
-		...mathMl.getElementsByTagName('mo'),
-	]) {
-		const command = identifier.getAttribute('data-latex') ?? '';
-		if (
-			!command.startsWith('\\operatorname{') &&
-			!UPRIGHT_OPERATOR_COMMANDS.has(command)
-		)
-			continue;
-		const upright = mathMl.createElementNS(
-			'http://www.w3.org/1998/Math/MathML',
-			'mtext',
-		);
-		for (const attribute of [...identifier.attributes])
-			upright.setAttribute(attribute.name, attribute.value);
-		upright.textContent = identifier.textContent;
-		identifier.replaceWith(upright);
-	}
+	normalizeUprightMathMlIdentifiers(mathMl);
 	// Resolve numeric character references before the converter classifies n-ary bases.
 	let ommlString = mml2omml(
 		mathMl.documentElement.outerHTML.replaceAll('\u00a0', '&#xA0;'),
@@ -346,21 +356,32 @@ export function convertMathMl2Math(mathMlString: string): DocxMath {
 			restoreMatrixDelimiters(ommlString, matrixDelimiters),
 			matrixAlignments,
 		),
+		options,
 	);
 }
 
-export function convertLatex2Math(latexString: string): DocxMath {
+export function convertLatex2MathWithOptions(
+	latexString: string,
+	options?: MathConvertOptions,
+): DocxMath {
 	if (!mathJaxInstance) {
 		throw new Error(
 			'MathJax is not initialized. Call mathJaxReady() before converting formulas.',
 		);
 	}
 	try {
-		return convertMathMl2Math(mathJaxInstance.tex2mml(latexString));
+		return convertMathMl2Math(
+			mathJaxInstance.tex2mml(latexString),
+			options,
+		);
 	} catch (error) {
 		throw new FormulaConversionError(
 			latexString,
 			error instanceof Error ? error.message : String(error),
 		);
 	}
+}
+
+export function convertLatex2Math(latexString: string): DocxMath {
+	return convertLatex2MathWithOptions(latexString);
 }

@@ -19,7 +19,6 @@ import {
 	STO_RULES,
 	STRUCTURAL_HEADING_NO_TOC_STYLE_ID,
 	STRUCTURAL_HEADING_STYLE_ID,
-	TOC_HEADING_STYLE_ID,
 } from '@/shared/config';
 
 import {
@@ -116,6 +115,7 @@ export async function handleStoFlag(
 			STO_RULES.headings.structuralNoTocUppercase.includes(upperText);
 		const tocStyles = [
 			new StyleLevel(STRUCTURAL_HEADING_STYLE_ID, 1),
+			new StyleLevel('AppendixHeading', 1),
 			new StyleLevel('AppendixSectionHeading', 2),
 			...NUMBERED_HEADING_STYLE_IDS.slice(0, 4).map(
 				(styleId, index) => new StyleLevel(styleId, index + 1),
@@ -124,12 +124,9 @@ export async function handleStoFlag(
 
 		const result: DocxElement[] = [
 			new Paragraph({
-				style:
-					upperText === 'СОДЕРЖАНИЕ'
-						? TOC_HEADING_STYLE_ID
-						: useNoTocStyle
-							? STRUCTURAL_HEADING_NO_TOC_STYLE_ID
-							: STRUCTURAL_HEADING_STYLE_ID,
+				style: useNoTocStyle
+					? STRUCTURAL_HEADING_NO_TOC_STYLE_ID
+					: STRUCTURAL_HEADING_STYLE_ID,
 				children: [new TextRun(sentenceCaseText)],
 			}),
 		];

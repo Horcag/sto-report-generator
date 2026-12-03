@@ -6,6 +6,12 @@ import {
 	parseAppendixHeading,
 } from '@/shared/config';
 import {
+	parseTableFontSizeDirective,
+	parseTableMergeDirective,
+	TableFontSizeDirective,
+	TableMergeDirective,
+} from '@/shared/lib/docx';
+import {
 	collectFigureTokenOccurrences,
 	FigurePlan,
 	FigureSettings,
@@ -140,6 +146,8 @@ class MarkdownParser {
 		const elements: DocxElement[] = [];
 		let activeStructuralHeading = currentContext.structuralHeading;
 		let pendingTableWidths: number[] | undefined;
+		let pendingTableMerge: TableMergeDirective | undefined;
+		let pendingTableFontSize: TableFontSizeDirective | undefined;
 		for (
 			let tokenIndex = 0;
 			tokenIndex < tokensToProcess.length;
@@ -194,6 +202,8 @@ class MarkdownParser {
 					);
 				if (token.type !== 'table' && !isTableCaption) {
 					pendingTableWidths = undefined;
+					pendingTableMerge = undefined;
+					pendingTableFontSize = undefined;
 				}
 			}
 			switch (token.type) {
@@ -213,6 +223,15 @@ class MarkdownParser {
 						if (parts.length > 0) {
 							pendingTableWidths = parts;
 						}
+					}
+					const mergeDirective = parseTableMergeDirective(rawHtml);
+					if (mergeDirective) {
+						pendingTableMerge = mergeDirective;
+					}
+					const fontSizeDirective =
+						parseTableFontSizeDirective(rawHtml);
+					if (fontSizeDirective) {
+						pendingTableFontSize = fontSizeDirective;
 					}
 					break;
 				}
@@ -385,9 +404,13 @@ class MarkdownParser {
 							pendingTableWidths,
 							hasContinuationCaption,
 							notes,
+							pendingTableMerge,
+							pendingTableFontSize,
 						),
 					);
 					pendingTableWidths = undefined;
+					pendingTableMerge = undefined;
+					pendingTableFontSize = undefined;
 					break;
 				}
 				case 'space':

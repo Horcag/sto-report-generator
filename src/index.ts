@@ -155,6 +155,10 @@ function runCheck(args: ParsedArgs): void {
 	for (const warning of warnings) {
 		console.warn(formatSourcePreflightIssue(warning));
 	}
+	const hints = result.issues.filter(item => item.severity === 'hint');
+	for (const hint of hints) {
+		console.log(formatSourcePreflightIssue(hint));
+	}
 	console.log(
 		warnings.length > 0
 			? `Source preflight passed with ${warnings.length} warning(s).`

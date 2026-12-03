@@ -38,6 +38,14 @@ title: Тест ТОС
 \sto_structural_heading{ПРИЛОЖЕНИЕ Б. ДОПОЛНЕНИЕ}
 
 \sto_structural_heading{ПРИЛОЖЕНИЕ АНАЛИЗ}
+
+\sto_appendix{В}{Связанный раздел}
+
+# Подраздел приложения
+
+\sto_structural_heading{ПРИЛОЖЕНИЕ Г}
+
+# Унаследованная разметка
 `;
 
 function paragraphContaining(
@@ -159,21 +167,49 @@ async function main(): Promise<void> {
 	}
 
 	const tocHeadingBlock = paragraphContaining(currentXml, 'Содержание');
-	assert.ok(tocHeadingBlock?.includes('w:val="TOCHeading"'));
-	const tocHeadingStyle =
-		/<w:style\b(?=[^>]*w:styleId="TOCHeading")[\s\S]*?<\/w:style>/.exec(
-			stylesXml,
-		)?.[0];
-	assert.ok(tocHeadingStyle);
-	assert.ok(tocHeadingStyle?.includes('<w:basedOn w:val="Heading1"'));
-	assert.match(tocHeadingStyle, /<w:outlineLvl w:val="9"/);
-	assert.match(tocHeadingStyle, /<w:jc w:val="center"/);
-	assert.match(tocHeadingStyle, /<w:color w:val="000000"/);
+	assert.ok(tocHeadingBlock?.includes('w:val="StructuralHeadingNoTOC"'));
+	assert.match(
+		stylesXml,
+		/w:styleId="StructuralHeadingNoTOC"><w:name w:val="\+ЗаголРеферСодерж"/,
+	);
 	const tocInstruction = currentXml.match(
 		/<w:instrText[^>]*>TOC [\s\S]*?<\/w:instrText>/,
 	)?.[0];
 	assert.ok(tocInstruction);
-	assert.doesNotMatch(tocInstruction, /TOCHeading|StructuralHeadingNoTOC/);
+	assert.doesNotMatch(
+		tocInstruction,
+		/TOCHeading|StructuralHeadingNoTOC|AppendixHeading/,
+	);
+	assert.match(tocInstruction, /\\f "A"/);
+	assert.doesNotMatch(tocInstruction, /\\[ou]\b/);
+	assert.match(
+		tocInstruction,
+		/\\t "\+ЗАГОЛОВОК по центру,1,\+Приложение Заголовок 2,2,\+Заголовок 1 уровня,1,/,
+	);
+	for (let level = 1; level <= 4; level++) {
+		const headingStyle = new RegExp(
+			'<w:style\\b(?=[^>]*w:styleId="Heading' +
+				level +
+				'")[\\s\\S]*?<\\/w:style>',
+		).exec(stylesXml)?.[0];
+		const alias = 'STO Built-in Heading ' + level;
+		assert.ok(
+			headingStyle?.includes('<w:name w:val="heading ' + level + '"'),
+		);
+		assert.ok(headingStyle?.includes('<w:aliases w:val="' + alias + '"'));
+		assert.equal(tocInstruction.split(alias + ',' + level).length - 1, 1);
+	}
+	assert.doesNotMatch(tocInstruction, /STO Built-in Heading [5-9]/);
+	const tocContent =
+		currentXml.match(/<w:sdtContent>[\s\S]*?<\/w:sdtContent>/)?.[0] ?? '';
+	for (const title of [
+		'Приложение В. Связанный раздел',
+		'Приложение Г. Унаследованная разметка',
+	]) {
+		assert.equal(tocContent.split('>' + title + '<').length - 1, 1, title);
+	}
+	assert.match(tocContent, /В\.1 Подраздел приложения/);
+	assert.doesNotMatch(tocContent, />Реферат<|>Содержание</);
 	if (tocHeadingBlock?.includes('w:val="StructuralHeading"')) {
 		errors.push(
 			'СОДЕРЖАНИЕ is using StructuralHeading and will incorrectly appear in TOC.',

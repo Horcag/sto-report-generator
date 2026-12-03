@@ -55,17 +55,20 @@ export function paragraphElements(paragraph: Element, name: string): Element[] {
 export function strictStyleKind(
 	id: string | null,
 	stylesXml: string,
-): 'caption' | 'math' | 'ordinary' {
+): 'caption' | 'math' | 'title' | 'ordinary' {
 	const visited = new Set<string>();
 	while (id && !visited.has(id)) {
 		visited.add(id);
 		if (id === 'TableCaption') return 'caption';
 		if (id === 'Formula' || id === 'MTDisplayEquation') return 'math';
+		if (id === 'TitlePageText' || id === 'TitlePageTopic') return 'title';
 		const style = findWordStyleXml(stylesXml, id) ?? '';
 		const name = /<w:name\b[^>]*w:val="([^"]+)"/.exec(style)?.[1];
 		if (name === 'Table Caption' || name === '+№ - Название таблицы')
 			return 'caption';
 		if (name === 'Display Equation') return 'math';
+		if (name === '+Тит_Абзац по центру' || name === '+Тит_Тема ВКР')
+			return 'title';
 		id = /<w:basedOn\b[^>]*w:val="([^"]+)"/.exec(style)?.[1] ?? null;
 	}
 	return 'ordinary';
@@ -121,7 +124,7 @@ export function withXml<T>(xml: string, action: (document: Document) => T): T {
 export function paragraphSpacingKind(
 	paragraph: Element,
 	stylesXml: string,
-): 'caption' | 'math' | 'ordinary' {
+): 'caption' | 'math' | 'title' | 'ordinary' {
 	const style = wordValue(
 		wordChild(wordChild(paragraph, 'pPr') ?? paragraph, 'pStyle'),
 	);

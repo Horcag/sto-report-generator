@@ -31,6 +31,7 @@ import {
 	applyDataTableSpacing,
 	applyFigureDocumentPolicy,
 	clearDirtyFieldFlags,
+	finalizeAppendixToc,
 	normalizeDocxNumbering,
 	normalizeStrictStoBuffer,
 } from '@/shared/lib/docx';
@@ -242,7 +243,9 @@ export async function buildReport(
 	const buffer = clearDirtyFieldFlags(
 		applyDataTableSpacing(
 			applyFigureDocumentPolicy(
-				normalizeDocxNumbering(await Packer.toBuffer(doc)),
+				normalizeDocxNumbering(
+					finalizeAppendixToc(await Packer.toBuffer(doc)),
+				),
 				figurePlans,
 			),
 		),

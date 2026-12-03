@@ -33,6 +33,15 @@ export function extractWordText(xml: string): string {
 		.join('');
 }
 
+/** Extract word text while excluding Courier New code runs (for citation checks). */
+export function extractProseWordText(xml: string): string {
+	const withoutCodeRuns = xml.replace(
+		/<w:r\b[^>]*>(?:(?!<\/w:r>).)*?Courier New(?:(?!<\/w:r>).)*?<\/w:r>/gs,
+		'',
+	);
+	return extractWordText(withoutCodeRuns);
+}
+
 export function getBalancedWordElements(xml: string, names: string): string[] {
 	const qualifiedNames = names
 		.split('|')

@@ -4,7 +4,10 @@ import { Token, Tokens } from 'marked';
 
 import { formatStoInlineList, parseStoInlineListItems } from '@/shared/config';
 import { parseCitationReferences } from '@/shared/lib/citation-syntax';
-import { convertLatex2Math } from '@/shared/lib/math';
+import {
+	convertLatex2Math,
+	convertLatex2MathWithOptions,
+} from '@/shared/lib/math';
 
 import {
 	InlineDocxElement,
@@ -16,6 +19,7 @@ import { handleImage } from './image-handler';
 export interface ParseInlineOptions {
 	bold?: boolean;
 	allowBold?: boolean;
+	fontSizeHalfPoints?: number;
 }
 
 /**
@@ -78,11 +82,12 @@ export async function parseInline(
 					);
 				}
 				runs.push(
-					new TextRun(
-						replaceRefs(
+					new TextRun({
+						text: replaceRefs(
 							formatStoInlineList(inlineList.kind, items),
 						),
-					),
+						size: options?.fontSizeHalfPoints,
+					}),
 				);
 				break;
 			}
@@ -104,6 +109,7 @@ export async function parseInline(
 							new TextRun({
 								text: replaceRefs(strongToken.text),
 								bold: true,
+								size: options?.fontSizeHalfPoints,
 							}),
 						);
 					}
@@ -119,6 +125,7 @@ export async function parseInline(
 						text: replaceRefs((token as Tokens.Em).text),
 						italics: true,
 						bold: options?.bold ? true : undefined,
+						size: options?.fontSizeHalfPoints,
 					}),
 				);
 				break;
@@ -128,6 +135,7 @@ export async function parseInline(
 						text: (token as Tokens.Codespan).text,
 						font: 'Courier New',
 						bold: options?.bold ? true : undefined,
+						size: options?.fontSizeHalfPoints,
 					}),
 				);
 				break;
@@ -136,6 +144,7 @@ export async function parseInline(
 					new TextRun({
 						text: (token as Tokens.Escape).text,
 						bold: options?.bold ? true : undefined,
+						size: options?.fontSizeHalfPoints,
 					}),
 				);
 				break;
@@ -156,7 +165,12 @@ export async function parseInline(
 					raw: string;
 					text: string;
 				};
-				const mathEl = convertLatex2Math(mathToken.text);
+				const mathEl =
+					options?.fontSizeHalfPoints !== undefined
+						? convertLatex2MathWithOptions(mathToken.text, {
+								fontSizeHalfPoints: options.fontSizeHalfPoints,
+							})
+						: convertLatex2Math(mathToken.text);
 				runs.push(mathEl as unknown as MathConversionResult);
 				break;
 			}
@@ -195,6 +209,7 @@ export async function parseInline(
 							new TextRun({
 								text: replaceRefs(rawToken),
 								bold: options?.bold ? true : undefined,
+								size: options?.fontSizeHalfPoints,
 							}),
 						);
 					}
@@ -244,6 +259,7 @@ async function handleText(
 			new TextRun({
 				text: text,
 				bold: options?.bold ? true : undefined,
+				size: options?.fontSizeHalfPoints,
 			}),
 		);
 	}

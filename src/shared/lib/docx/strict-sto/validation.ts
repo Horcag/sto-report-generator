@@ -200,7 +200,8 @@ export function inspectStrictStoXml(
 					const line = attribute(chain, 'spacing', 'line');
 					result.spacing &&=
 						(line === '360' ||
-							(kind === 'caption' && line === '240')) &&
+							((kind === 'caption' || kind === 'title') &&
+								line === '240')) &&
 						(attribute(chain, 'spacing', 'lineRule') ?? 'auto') ===
 							'auto';
 				}

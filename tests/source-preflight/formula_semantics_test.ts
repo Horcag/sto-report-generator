@@ -57,7 +57,10 @@ export function runFormulaSemanticsTests(): void {
 		[
 			'two independent speedups share one number',
 			String.raw`$$ S_{full}=\frac{t_s}{t_{full}},\qquad S_{int}=\frac{t_s}{t_{int}}, (@eq:speedup) $$`,
-			['formula-numbered-definition-group'],
+			[
+				'formula-bare-upright-subscript',
+				'formula-numbered-definition-group',
+			],
 		],
 		[
 			'two plain definitions',
@@ -168,6 +171,47 @@ export function runFormulaSemanticsTests(): void {
 			'`$3.14*a$ (@eq:code)`\n\n<!-- $2.71*b$ (@eq:comment) -->',
 			[],
 		],
+		[
+			'bare multi-letter word subscript',
+			'$t_{trdev}$',
+			['formula-bare-upright-subscript'],
+		],
+		[
+			'bare mixed-case word subscript',
+			'$t_{Mh}$',
+			['formula-bare-upright-subscript'],
+		],
+		[
+			'bare Cyrillic word subscript',
+			'$N_{кон}$',
+			['formula-bare-upright-subscript'],
+		],
+		['paired scalar index subscript stays valid', '$a_{ij} + x_{nm}$', []],
+		[
+			'wrapped upright word subscript stays valid',
+			String.raw`$t_{\stoabbr{trdev}} + N_{\stoabbr{кон}}$`,
+			[],
+		],
+		[
+			'bare multi-letter identifier in formula body',
+			'$T = GridDim$',
+			['formula-bare-multiletter-identifier'],
+		],
+		[
+			'wrapped upright identifier in formula body stays valid',
+			String.raw`$T = \stoabbr{GridDim}$`,
+			[],
+		],
+		[
+			'unbold transposed matrix symbol',
+			String.raw`$C = A^{\mathrm{T}} B^{\mathrm{T}}$`,
+			['formula-unbold-matrix-transpose'],
+		],
+		[
+			'bold transposed matrix stays valid',
+			String.raw`$\stomat{C} = \stomat{A}^{\stoabbr{T}} \stomat{B}^{\stoabbr{T}}$`,
+			[],
+		],
 	];
 	const relevant = new Set([
 		'formula-decimal-dot',
@@ -177,6 +221,9 @@ export function runFormulaSemanticsTests(): void {
 		'formula-empty-continuation',
 		'formula-missing-surrounding-blank-line',
 		'formula-numbered-definition-group',
+		'formula-bare-upright-subscript',
+		'formula-bare-multiletter-identifier',
+		'formula-unbold-matrix-transpose',
 	]);
 	for (const files of [
 		[

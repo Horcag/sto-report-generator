@@ -1,3 +1,4 @@
+import { isMergeSentinel } from '../docx';
 import { inspectTableNoteRows } from '../sto-validator/table-note-rows';
 import type { SourcePreflightIssue } from './types';
 import { issue } from './utils';
@@ -67,6 +68,7 @@ export function validateTableCellContent(
 			);
 
 		for (const [column, cell] of cells.entries()) {
+			if (isMergeSentinel(cell)) continue;
 			const dateColumn = /^(?:Дата|Date)(?:\s|$)/iu.test(
 				headers[column] ?? '',
 			);

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 
 import { runSourcePreflight } from '@/shared/lib/source-preflight';
 
+import { runBibliographySpecialTypeTests } from './bibliography_special_type_tests';
 import { runTableReferatWarningTests } from './table_referat_warning_tests';
 
 type Files = Record<string, string>;
@@ -371,6 +372,20 @@ bibliography: "references.bib"
 		validFiles({ '03_intro.md': `В примечании 2 данные отсутствуют.\n` }),
 		'unknown-object-number',
 	);
+	expectNoIssue(
+		'historical-year-after-formula-word',
+		validFiles({
+			'03_intro.md': `Юридические формулы 1648 г. и формула 1555 года закрепили компромисс.\n`,
+		}),
+		'unknown-object-number',
+	);
+	expectIssue(
+		'unknown-formula-number-still-reported',
+		validFiles({
+			'03_intro.md': `Расчёт выполнен по формуле 16 без её определения.\n`,
+		}),
+		'unknown-object-number',
+	);
 	expectIssue(
 		'wrong-caption-label-kind',
 		validFiles({
@@ -428,72 +443,9 @@ title: Test
 			.join(', '),
 	);
 
-	for (const [type, fields] of Object.entries({
-		patent: 'title = {Устройство}, country = {RU}, author = {Иванов, И. И.}, year = {2020}',
-		phdthesis:
-			'title = {Исследование}, author = {Иванов, И. И.}, type = {дис. канд. наук}, address = {Самара}, year = {2020}, pages = {100}',
-		standard: 'title = {Правила оформления}, year = {2020}',
-		inonline:
-			'title = {Раздел сайта}, year = {2020}, url = {https://example.org}, urldate = {2024-01-01}',
-	})) {
-		const expectMissing = expectIssue;
-		expectMissing(
-			`bibliography-${type}-required-field`,
-			validFiles({
-				'03_intro.md': `Использован источник [@special].\n`,
-				'references.bib': `@${type}{special,\n  ${fields.replaceAll(/, (?=[a-z]+ =)/g, ',\n  ')}\n}\n`,
-			}),
-			'bibliography-required-field-missing',
-		);
-	}
-	const completeSpecialBibliography = validFiles({
-		'03_intro.md': 'Источники: [@patent; @thesis; @standard; @sitePart].\n',
-		'references.bib': `@patent{patent,
-  title = {Устройство},
-  number = {123456},
-  country = {RU},
-  holder = {Университет},
-  year = {2020}
-}
-@phdthesis{thesis,
-  title = {Исследование},
-  author = {Иванов, И. И.},
-  type = {дис. канд. наук},
-  school = {Университет},
-  location = {Самара},
-  year = {2020},
-  numpages = {100}
-}
-@standard{standard,
-  number = {ГОСТ Р 123-2020},
-  title = {Правила оформления},
-  year = {2020}
-}
-@inonline{sitePart,
-  title = {Раздел сайта},
-  website = {Университет},
-  year = {2020},
-  url = {https://example.org},
-  urldate = {2024-01-01}
-}
-`,
+	runBibliographySpecialTypeTests({
+		validFiles,
+		expectIssue,
+		expectNoIssue,
 	});
-	expectNoIssue(
-		'bibliography-special-complete-fields',
-		completeSpecialBibliography,
-		'bibliography-required-field-missing',
-	);
-	expectNoIssue(
-		'bibliography-special-supported-types',
-		completeSpecialBibliography,
-		'bibliography-unsupported-type',
-	);
-	expectIssue(
-		'bibliography-unsupported-type',
-		validFiles({
-			'03_intro.md': 'Использован источник [@program].\n',
-			'references.bib': '@software{program, title = {Программа}}\n',
-		}),
-		'bibliography-unsupported-type',
-	);
 }

@@ -28,8 +28,9 @@ The `default` preset retains portable generator styles without importing the ful
 | Appendix label and title        | `AppendixHeading`                                             | One paragraph, with soft line breaks, using the canonical appendix style                             |
 | Appendix subsection             | `AppendixSectionHeading`                                      | Canonical appendix subdivision role                                                                  |
 | Table caption                   | `TableCaption`                                                | Canonical table-caption style                                                                        |
+| Table header cells              | `TableText`                                                   | Canonical table-text style with direct centered alignment                                            |
 | Left-aligned table data         | `TableText`                                                   | Canonical table-text style                                                                           |
-| Center/right table cells        | `TableTextCenter`, `TableTextRight`                           | Explicit derived alignment styles; the template has only the base table-text definition              |
+| Center/right table data         | `TableTextCenter`, `TableTextRight`                           | Explicit derived alignment styles; the template has only the base table-text definition              |
 | Table notes                     | `TableNote`                                                   | Derived final-note role, based on table text                                                         |
 | Prose immediately after a table | `TableFollowingText` when the original role is ordinary prose | Derived paragraph role with the chosen 6 pt before interval; headings retain their own role          |
 | Figure image paragraph          | `Figure`                                                      | Derived centered role with no first-line indent; the lecturer did not define a dedicated image style |
@@ -42,6 +43,12 @@ The `default` preset retains portable generator styles without importing the ful
 | Footer/page number              | `a8` paragraph / `aa` character in the template preset        | Canonical footer and page-number roles                                                               |
 
 The source's automatically displayed variants, such as a base table-text style followed by an alignment modifier, are not separate canonical style definitions. The generator makes those recurring roles explicit with derived named styles. These additions and their source-derived roles are tested separately from the immutable 79-style inventory.
+
+Each titled appendix uses outline level 1 in Word navigation and contributes one TOC entry in the form `Приложение А. Название`. The generated cache links to the appendix heading. Word refreshes the TOC from the named section and subdivision styles and reads each appendix title from its `TC` field.
+
+For reports with titled appendices, the same TOC also lists aliases of Word's built-in Heading 1–4 styles. This lets Word include headings added after generation even when its interface uses localized style names.
+
+Before Word updates the TOC, the acceptance launcher adapts the generated style list in its staged copy to the Windows list separator. It supports both comma and semicolon. Run Word acceptance again on the destination system before refreshing a report created with a different separator. A portable build writes commas to the field.
 
 ## Verification and limits
 

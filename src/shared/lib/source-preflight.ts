@@ -64,7 +64,12 @@ export function formatSourcePreflightIssue(item: SourcePreflightIssue): string {
 			? `[${item.file}:L${item.line}]`
 			: `[${item.file}]`
 		: '[project]';
-	const prefix = item.severity === 'warning' ? 'WARN' : 'FAIL';
+	const prefix =
+		item.severity === 'hint'
+			? 'HINT'
+			: item.severity === 'warning'
+				? 'WARN'
+				: 'FAIL';
 	return `${prefix}: ${location} ${item.message}`;
 }
 

@@ -266,6 +266,65 @@ function Restore-DefaultPrinter($StatePath) {
     throw "Windows did not confirm restoration of the original default printer: $originalPrinter"
 }
 
+function Convert-StoTocInstruction([string]$Instruction, [string]$Separator) {
+    if ($Separator -notin @(',', ';') -or $Instruction -notmatch '^\s*TOC\s') {
+        return $Instruction
+    }
+    $list = [regex]::Match($Instruction, '\\t\s+"(?<styles>[^"]*)"').Groups['styles']
+    if ($list.Value -notmatch '(?:^|[,;])STO Built-in Heading 1([,;])1(?:[,;]|$)') {
+        return $Instruction
+    }
+    $originalSeparator = $Matches[1]
+    return $Instruction.Substring(0, $list.Index) +
+        $list.Value.Replace($originalSeparator, $Separator) +
+        $Instruction.Substring($list.Index + $list.Length)
+}
+
+function Set-StagedTocListSeparator([string]$Path, [string]$Separator) {
+    Add-Type -AssemblyName System.IO.Compression
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $archive = [System.IO.Compression.ZipFile]::Open($Path, [System.IO.Compression.ZipArchiveMode]::Update)
+    try {
+        $entry = $archive.GetEntry('word/document.xml')
+        if ($null -eq $entry) { return }
+        $xml = New-Object System.Xml.XmlDocument
+        $xml.PreserveWhitespace = $true
+        $xml.XmlResolver = $null
+        $stream = $entry.Open()
+        try { $xml.Load($stream) } finally { $stream.Dispose() }
+        $ns = New-Object System.Xml.XmlNamespaceManager($xml.NameTable)
+        $ns.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
+        $changed = $false
+        foreach ($paragraph in $xml.SelectNodes('//w:sdt/w:sdtContent/w:p[1]', $ns)) {
+            # Word can split a TOC instruction over several runs. Stop at
+            # the field separator, before the cached entries and their fields.
+            $codeNodes = @(
+                foreach ($node in $paragraph.SelectNodes('w:r/w:fldChar | w:r/w:instrText', $ns)) {
+                    if ($node.LocalName -eq 'instrText') { $node }
+                    elseif ($node.GetAttribute('fldCharType', $ns.LookupNamespace('w')) -ne 'begin') { break }
+                }
+            )
+            $instruction = ($codeNodes | ForEach-Object { $_.InnerText }) -join ''
+            $localized = Convert-StoTocInstruction $instruction $Separator
+            if ($localized -ceq $instruction) { continue }
+            $offset = 0
+            foreach ($node in $codeNodes) {
+                $length = $node.InnerText.Length
+                $node.InnerText = $localized.Substring($offset, $length)
+                $offset += $length
+            }
+            $changed = $true
+        }
+        if ($changed) {
+            $stream = $entry.Open()
+            try {
+                $stream.SetLength(0)
+                $xml.Save($stream)
+            } finally { $stream.Dispose() }
+        }
+    } finally { $archive.Dispose() }
+}
+
 function Update-DocumentForAcceptance($Document) {
     Write-Output "Word acceptance stage: update-body-fields."
     foreach ($field in @($Document.Fields)) {
@@ -404,10 +463,12 @@ function Copy-TableHeaderRow($SourceTable, $TargetTable) {
         $targetContent.End = [int]$targetContent.End - 1
         $targetContent.FormattedText = $sourceContent.FormattedText
         # The excluded cell mark carries the last paragraph's formatting.
-        # Restore each paragraph independently, including alignment and spacing.
+        # Restore the named style before applying the direct paragraph formatting.
         for ($paragraphIndex = 1; $paragraphIndex -le $sourceParagraphCount; $paragraphIndex++) {
-            $targetCell.Range.Paragraphs.Item($paragraphIndex).Format =
-                $sourceCell.Range.Paragraphs.Item($paragraphIndex).Format.Duplicate
+            $sourceParagraph = $sourceCell.Range.Paragraphs.Item($paragraphIndex)
+            $targetParagraph = $targetCell.Range.Paragraphs.Item($paragraphIndex)
+            $targetParagraph.Style = $sourceParagraph.Style
+            $targetParagraph.Format = $sourceParagraph.Format.Duplicate
         }
     }
     $targetHeader.HeadingFormat = -1
@@ -840,6 +901,8 @@ try {
     Copy-Item -LiteralPath $request.inputDocx -Destination $stagedInputDocx
     Write-Output "Word acceptance: staged input in a short local path."
 
+    # Normalize before either Word pass can update the TOC and paginate.
+    Set-StagedTocListSeparator $stagedInputDocx (Get-Culture).TextInfo.ListSeparator
     . (Join-Path $PSScriptRoot 'word_renderer_post_build.ps1')
     Invoke-RendererPostBuild $request $stagedInputDocx
     Invoke-StrictStoNormalization $request $stagedInputDocx
