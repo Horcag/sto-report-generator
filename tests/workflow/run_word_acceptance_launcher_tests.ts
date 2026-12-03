@@ -12,6 +12,7 @@ import {
 } from '@/app/word-acceptance';
 
 import { testBackgroundOnlyLifecycle } from './word_acceptance_background_only_test';
+import { handleFakeUvSpawn } from './word_acceptance_uv_mock';
 import {
 	testSourceDrivenRendererLauncher,
 	timeoutSpawnResult,
@@ -93,46 +94,14 @@ function withFakeWord(
 				signal: null,
 			};
 			if (command === 'wslpath') return { ...result, stdout: args[1] };
-			if (command === 'uv' && args[1] === '--with') {
-				const output = args[args.indexOf('--output') + 1];
-				const receipt = args[args.indexOf('--receipt') + 1];
-				fs.writeFileSync(output, '%PDF-fake-original-images');
-				fs.writeFileSync(
-					receipt,
-					JSON.stringify({
-						pdf_sha256: 'fake-hash',
-						status: 'originalPixelsVerified',
-					}),
-				);
-				return {
-					...result,
-					stdout: 'PDF original pixels verified: fixture',
-				};
-			}
 			if (command === 'uv') {
-				assert.deepEqual(args.slice(0, 4), [
-					'run',
-					'python',
-					'-m',
-					'scripts.sto_post_build.acceptance_statistics',
-				]);
-				if (!scenario.sourceDrivenRenderer)
-					assert.equal(args[4], input);
-				return {
-					...result,
-					stdout: JSON.stringify({
-						figures: 1,
-						tables: scenario.largeDocument ? 14 : 1,
-						sources: 1,
-						appendices: 0,
-						replacements: {
-							'{{FIGURES}}': '1 рисунок',
-							'{{TABLES}}': '1 таблица',
-							'{{SOURCES}}': '1 источник',
-							'{{APPENDICES}}': '0 приложений',
-						},
-					}),
-				};
+				return handleFakeUvSpawn({
+					args,
+					input,
+					largeDocument: scenario.largeDocument,
+					sourceDrivenRenderer: scenario.sourceDrivenRenderer,
+					result,
+				});
 			}
 			assert.equal(command, 'powershell.exe');
 			const requestPath = args[args.indexOf('-RequestJson') + 1];

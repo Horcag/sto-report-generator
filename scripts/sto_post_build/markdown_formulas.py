@@ -120,6 +120,88 @@ def split_display_math_lines(source: str) -> list[str]:
     return lines
 
 
+def _mask_non_formula_regions(markdown_text: str) -> str:
+    """Strip fenced code blocks, inline code spans, and vertically merged duplicate table cells.
+
+    Matches the TypeScript DOCX builder: formulas inside code fences or inline code are literal
+    code text, and continuation cells produced by ``<!-- merge: cols=... -->`` emit empty
+    ``vMerge`` cells rather than duplicate ``m:oMath`` nodes.
+    """
+    out_lines: list[str] = []
+    in_fence = False
+    fence_marker = ""
+    merge_cols: set[int] = set()
+    prev_merge_vals: dict[int, str] = {}
+    in_table_body = False
+
+    for line in markdown_text.splitlines():
+        stripped = line.strip()
+        fence_match = re.match(r"^(`{3,}|~{3,})", stripped)
+        if fence_match:
+            marker = fence_match.group(1)
+            if not in_fence:
+                in_fence = True
+                fence_marker = marker[0]
+            elif marker[0] == fence_marker and len(marker) >= 3:
+                in_fence = False
+                fence_marker = ""
+            merge_cols = set()
+            prev_merge_vals = {}
+            in_table_body = False
+            out_lines.append("")
+            continue
+
+        if in_fence:
+            out_lines.append("")
+            continue
+
+        if stripped.startswith("<!--") and stripped.endswith("-->"):
+            merge_match = re.search(r"<!--\s*merge\s*:\s*cols\s*=\s*([0-9,\s]+)\s*-->", stripped)
+            if merge_match:
+                merge_cols = {
+                    int(tok.strip())
+                    for tok in merge_match.group(1).split(",")
+                    if tok.strip().isdigit()
+                }
+                prev_merge_vals = {}
+                in_table_body = False
+            out_lines.append(line)
+            continue
+
+        if stripped.startswith("|") and stripped.endswith("|") and len(stripped) >= 2:
+            raw_cells = stripped[1:-1].split("|")
+            trimmed_cells = [c.strip() for c in raw_cells]
+            if trimmed_cells and all(re.fullmatch(r":?-+:?", c) for c in trimmed_cells if c):
+                in_table_body = True
+                prev_merge_vals = {}
+                out_lines.append(line)
+                continue
+            if in_table_body and merge_cols:
+                kept_cells: list[str] = []
+                for idx, cell in enumerate(trimmed_cells, start=1):
+                    if idx in merge_cols:
+                        if cell == "^^" or (
+                            cell and cell != "<<" and prev_merge_vals.get(idx) == cell
+                        ):
+                            kept_cells.append("")
+                            continue
+                        prev_merge_vals[idx] = cell
+                    kept_cells.append(cell)
+                line = "| " + " | ".join(kept_cells) + " |"
+            elif not in_table_body:
+                prev_merge_vals = {}
+        elif stripped:
+            merge_cols = set()
+            prev_merge_vals = {}
+            in_table_body = False
+
+        # Mask inline code spans (`...`) so literal `$` inside inline code is not parsed as math.
+        masked = re.sub(r"`[^`\n]+`", lambda m: " " * len(m.group(0)), line)
+        out_lines.append(masked)
+
+    return "\n".join(out_lines)
+
+
 def extract_markdown_formulas(report_dir: str | Path) -> list[str]:
     report_path = Path(report_dir)
     if not report_path.exists() or not report_path.is_dir():
@@ -128,6 +210,7 @@ def extract_markdown_formulas(report_dir: str | Path) -> list[str]:
     formulas: list[str] = []
     for md_path in sorted(report_path.glob("*.md")):
         text = strip_frontmatter(md_path.read_text(encoding="utf-8"))
+        text = _mask_non_formula_regions(text)
         for match in MATH_PATTERN.finditer(text):
             if match.group(1) is not None:
                 formulas.extend(split_display_math_lines(normalize_block_formula(match.group(1))))

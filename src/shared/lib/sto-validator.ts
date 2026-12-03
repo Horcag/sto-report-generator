@@ -16,6 +16,7 @@ import {
 import { validateBibliographyPresentation } from './sto-validator/bibliography-xml';
 import { hasInvalidDirectBodyFormatting } from './sto-validator/body-formatting';
 import {
+	extractProseWordText,
 	extractWordText,
 	getAllDocumentParagraphs,
 	getContinuationFailures,
@@ -57,7 +58,6 @@ import {
 export { validateTableLayout } from './sto-validator/table-layout';
 
 /** Inspect unpacked DOCX XML against the STO rules. */
-
 export interface ValidationResult {
 	check: string;
 	passed: boolean;
@@ -572,7 +572,7 @@ function validatePageNumbering(input: ValidationInput): ValidationResult[] {
 function validateMathAndCitations(input: ValidationInput): ValidationResult[] {
 	const { docXml, stylesXml } = input;
 	const mathStructures = inspectMathStructures(docXml);
-	const documentText = extractWordText(docXml);
+	const documentText = extractProseWordText(docXml);
 	const citationNumbers = extractCitationNumbers(documentText);
 	const missingCitationNumbers = getMissingCitationNumbers(citationNumbers);
 	const highestCitationNumber = citationNumbers.at(-1) ?? 0;

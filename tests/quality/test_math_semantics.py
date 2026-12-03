@@ -107,6 +107,35 @@ class MathSemanticPostBuildTests(unittest.TestCase):
         self.assertEqual(len(variable), 1)
         self.assertEqual(len(variable[0].xpath("./m:rPr/m:nor", namespaces=namespaces)), 0)
 
+    def test_multichar_mathrm_bmod_and_det_stay_upright(self) -> None:
+        repo_root = Path(__file__).resolve().parents[2]
+        formulas = [
+            r"\mathrm{op}(\stomat{A})",
+            r"8N\varepsilon_{\mathrm{double}}",
+            r"N \bmod T",
+            r"\det(\stomat{A})",
+        ]
+        mathml = latex_to_mathml_batch(formulas, repo_root)
+        omath = convert_mathml_to_omath(mathml, repo_root)
+        namespaces = {"m": MATH_NS}
+
+        op_run = omath[0].xpath('.//m:r[m:t="op"]', namespaces=namespaces)
+        self.assertEqual(len(op_run), 1)
+        self.assertEqual(len(op_run[0].xpath("./m:rPr/m:nor", namespaces=namespaces)), 1)
+
+        double_run = omath[1].xpath('.//m:r[m:t="double"]', namespaces=namespaces)
+        self.assertEqual(len(double_run), 1)
+        self.assertEqual(len(double_run[0].xpath("./m:rPr/m:nor", namespaces=namespaces)), 1)
+
+        mod_run = omath[2].xpath('.//m:r[contains(m:t, "mod")]', namespaces=namespaces)
+        self.assertEqual(len(mod_run), 1)
+        self.assertEqual(len(mod_run[0].xpath("./m:rPr/m:nor", namespaces=namespaces)), 1)
+        self.assertIn("\u00a0mod\u00a0", mod_run[0].xpath("string(m:t)", namespaces=namespaces))
+
+        det_run = omath[3].xpath('.//m:r[m:t="det"]', namespaces=namespaces)
+        self.assertEqual(len(det_run), 1)
+        self.assertEqual(len(det_run[0].xpath("./m:rPr/m:nor", namespaces=namespaces)), 1)
+
     def test_explicit_spacing_survives_formula_replacement(self) -> None:
         cases = [
             (r"a,\quad b", "\u2003"),

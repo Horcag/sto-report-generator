@@ -237,3 +237,4 @@ if ($markerSpan[0] -ne 4 -or $markerSpan[1] -ne 4) {
 
 & (Join-Path $PSScriptRoot 'word_table_header_test.ps1')
 Write-Output 'Word table pagination decision tests passed.'
+& (Join-Path $PSScriptRoot 'word_toc_separator_test.ps1')

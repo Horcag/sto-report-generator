@@ -8,6 +8,7 @@ import {
 	validateConsecutiveFormulaPunctuation,
 	validateFormulaBeforeWhere,
 } from './formula-punctuation-checker';
+import { validateFormulaTypography } from './formula-typography-checker';
 import { SourcePreflightIssue } from './types';
 import { escapeRegExp, issue, lineNumberAt } from './utils';
 
@@ -226,6 +227,13 @@ export function validateSourceFormulas(
 			issues,
 		);
 		validateRedundantMultiplicationDot(
+			file,
+			content,
+			span.formula,
+			span.index,
+			issues,
+		);
+		validateFormulaTypography(
 			file,
 			content,
 			span.formula,

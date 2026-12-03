@@ -6,131 +6,43 @@ import {
 	TableCell,
 	TableLayoutType,
 	TableRow,
+	VerticalAlign,
+	VerticalMergeType,
 	WidthType,
 } from 'docx';
 import { Tokens as MarkedTokens, Token } from 'marked';
 
 import { STO_RULES } from '@/shared/config';
+import {
+	computeTableColumnWidthsFromRows,
+	fontScaleFromPoints,
+	ResolvedMergeCell,
+	resolveTableFontSizes,
+	resolveTableMergeGrid,
+	sumSpanWidth,
+	TABLE_CELL_HORIZONTAL_MARGIN_DXA,
+	TABLE_CELL_VERTICAL_MARGIN_DXA,
+	TableFontSizeDirective,
+	TableMergeDirective,
+	TOTAL_TABLE_WIDTH_DXA,
+} from '@/shared/lib/docx';
 
 import { InlineDocxElement } from '../../types';
-
-const TOTAL_TABLE_WIDTH_DXA = 9355; // A4 (11906) - Left margin (1701) - Right margin (850)
-const TABLE_CELL_HORIZONTAL_MARGIN_DXA = 108; // Normal Table in the canonical DOTM
-const TABLE_CELL_VERTICAL_MARGIN_DXA = 57; // 1 mm keeps text clear of cell borders
-const TABLE_CODE_CHARACTER_WIDTH_DXA = 175; // Courier New 14 pt is about 168 DXA per character
-const MIN_COLUMN_WIDTH_DXA = 720;
-
-function visibleTextWidth(text: string): number {
-	const clean = text
-		.replace(/<br\s*\/?\s*>/gi, '\n')
-		.replace(/<[^>]+>/g, '')
-		.replace(/[*_`]/g, '');
-	return Math.max(
-		...clean.split('\n').map(line =>
-			Array.from(line).reduce((width, char) => {
-				if (/\s/u.test(char)) return width + 0.35;
-				if (/[.,:;!|'ijlI1]/u.test(char)) return width + 0.45;
-				if (/[MWЖШЩЮФ]/u.test(char)) return width + 1.25;
-				return width + 1;
-			}, 0),
-		),
-	);
-}
-
-function normalizeWidths(weights: number[], minimumWidths: number[]): number[] {
-	const floors = minimumWidths.map(width =>
-		Math.max(MIN_COLUMN_WIDTH_DXA, width),
-	);
-	const available = TOTAL_TABLE_WIDTH_DXA - floors.reduce((a, b) => a + b, 0);
-	if (available <= 0) {
-		const base =
-			MIN_COLUMN_WIDTH_DXA * floors.length <= TOTAL_TABLE_WIDTH_DXA
-				? MIN_COLUMN_WIDTH_DXA
-				: Math.floor(TOTAL_TABLE_WIDTH_DXA / floors.length);
-		const extras = floors.map(width => width - base);
-		const extraSum = extras.reduce((a, b) => a + b, 0);
-		const remaining = TOTAL_TABLE_WIDTH_DXA - base * floors.length;
-		const widths = extras.map(extra =>
-			Math.round(base + (extra / extraSum) * remaining),
-		);
-		widths[widths.length - 1] +=
-			TOTAL_TABLE_WIDTH_DXA - widths.reduce((a, b) => a + b, 0);
-		return widths;
-	}
-	const sum = weights.reduce((a, b) => a + b, 0);
-	const widths = floors.map((floor, index) =>
-		Math.round(floor + available * (weights[index] / sum)),
-	);
-	widths[widths.length - 1] +=
-		TOTAL_TABLE_WIDTH_DXA - widths.reduce((a, b) => a + b, 0);
-	return widths;
-}
+import type { ParseInlineOptions } from './inline-parser';
 
 export function computeTableColumnWidths(
 	token: MarkedTokens.Table,
 	explicitWidths?: number[],
+	mergeGrid?: { header: ResolvedMergeCell[]; body: ResolvedMergeCell[][] },
+	fontScale = 1,
 ): number[] {
-	const numCols = token.header.length;
-	if (numCols === 0) return [];
-
-	// 1. Explicit widths from <!-- widths: ... -->
-	if (explicitWidths && explicitWidths.length === numCols) {
-		const sum = explicitWidths.reduce((a, b) => a + b, 0);
-		const widths = explicitWidths.map(width =>
-			Math.round((width / sum) * TOTAL_TABLE_WIDTH_DXA),
-		);
-		widths[widths.length - 1] +=
-			TOTAL_TABLE_WIDTH_DXA - widths.reduce((a, b) => a + b, 0);
-		return widths;
-	}
-
-	// Markdown delimiter dashes express alignment, not physical width. Estimate
-	// readable widths from visible text and reserve a real minimum for every column.
-	const weights: number[] = [];
-	const minimumWidths: number[] = [];
-	for (let c = 0; c < numCols; c++) {
-		const cellTexts = [
-			token.header[c]?.text || '',
-			...token.rows.map(row => row[c]?.text || ''),
-		];
-		const measured = cellTexts.map(visibleTextWidth);
-		const peak = Math.max(...measured, 1);
-		const mean = measured.reduce((a, b) => a + b, 0) / measured.length;
-		weights.push(Math.sqrt(peak * Math.max(mean, 1)));
-		const longestToken = Math.max(
-			...cellTexts.flatMap(text =>
-				text
-					.replace(/<br\s*\/?\s*>/gi, ' ')
-					.replace(/<[^>]+>/g, '')
-					.replace(/[*_`]/g, match => (match === '_' ? match : ''))
-					.split(/\s+/u)
-					.map(visibleTextWidth),
-			),
-			0,
-		);
-		const longestCodeToken = Math.max(
-			...cellTexts.flatMap(text =>
-				[...text.matchAll(/`([^`]+)`/g)].flatMap(match =>
-					match[1]
-						.split(/\s+/u)
-						.map(token => Array.from(token).length),
-				),
-			),
-			0,
-		);
-		// TableText is 14 pt. Reserve space for the longest word or identifier
-		// before distributing the remaining width by typical cell content.
-		minimumWidths.push(
-			Math.ceil(
-				Math.max(
-					longestToken * 135,
-					longestCodeToken * TABLE_CODE_CHARACTER_WIDTH_DXA,
-				) +
-					2 * TABLE_CELL_HORIZONTAL_MARGIN_DXA,
-			),
-		);
-	}
-	return normalizeWidths(weights, minimumWidths);
+	return computeTableColumnWidthsFromRows(
+		token.header.map(cell => cell.text || ''),
+		token.rows.map(row => row.map(cell => cell.text || '')),
+		explicitWidths,
+		mergeGrid,
+		fontScale,
+	);
 }
 
 function getCellAlignment(
@@ -154,21 +66,46 @@ export async function handleTable(
 	token: MarkedTokens.Table,
 	parseInline: (
 		tokens: Token[],
-		options?: { bold?: boolean; allowBold?: boolean },
+		options?: ParseInlineOptions,
 	) => Promise<InlineDocxElement[]>,
 	explicitWidths?: number[],
 	continuedOnNextSegment = false,
 	notes: InlineDocxElement[][] = [],
+	mergeDirective?: TableMergeDirective,
+	fontSizeDirective?: TableFontSizeDirective,
 ): Promise<Table> {
-	const columnWidths = computeTableColumnWidths(token, explicitWidths);
+	if (fontSizeDirective?.mode === 'invalid') {
+		throw new Error(
+			fontSizeDirective.error ?? 'Invalid table font-size directive.',
+		);
+	}
+	const fontSizes = resolveTableFontSizes(fontSizeDirective);
+	const mergeGrid = resolveTableMergeGrid(
+		token.header.map(cell => cell.text || ''),
+		token.rows.map(row => row.map(cell => cell.text || '')),
+		mergeDirective,
+	);
+	if (mergeGrid.errors.length > 0) {
+		throw new Error(mergeGrid.errors[0].message);
+	}
+	const columnWidths = computeTableColumnWidths(
+		token,
+		explicitWidths,
+		mergeGrid,
+		fontScaleFromPoints(Math.max(fontSizes.headerPt, fontSizes.bodyPt)),
+	);
 
 	const headerCells: TableCell[] = [];
 	for (let colIdx = 0; colIdx < token.header.length; colIdx++) {
+		const meta = mergeGrid.header[colIdx];
+		if (meta?.coveredByLeft) continue;
+		const colSpan = meta?.colSpan ?? 1;
 		const cell = token.header[colIdx];
-		const colWidth = columnWidths[colIdx] ?? 1000;
+		const colWidth = sumSpanWidth(columnWidths, colIdx, colSpan);
 
 		headerCells.push(
 			new TableCell({
+				...(colSpan > 1 ? { columnSpan: colSpan } : {}),
 				width: { size: colWidth, type: WidthType.DXA },
 				margins: {
 					top: TABLE_CELL_VERTICAL_MARGIN_DXA,
@@ -178,12 +115,13 @@ export async function handleTable(
 				},
 				children: [
 					new Paragraph({
-						style: 'TableTextCenter',
+						style: 'TableText',
 						// ГОСТ 7.32-2017, 6.6.6: column headers are centered;
 						// Markdown alignment applies only to the data below them.
 						alignment: STO_RULES.tables.headerAlignment,
 						children: await parseInline(cell.tokens, {
 							allowBold: true,
+							fontSizeHalfPoints: fontSizes.headerHalfPoints,
 						}),
 					}),
 				],
@@ -197,15 +135,30 @@ export async function handleTable(
 	});
 
 	const rows: TableRow[] = [];
-	for (const row of token.rows) {
+	for (let rowIdx = 0; rowIdx < token.rows.length; rowIdx++) {
+		const row = token.rows[rowIdx];
 		const rowCells: TableCell[] = [];
 		for (let colIdx = 0; colIdx < row.length; colIdx++) {
+			const meta = mergeGrid.body[rowIdx]?.[colIdx];
+			if (meta?.coveredByLeft) continue;
+			const colSpan = meta?.colSpan ?? 1;
+			const vMerge = meta?.vMerge ?? 'none';
 			const cell = row[colIdx];
 			const alignType = getCellAlignment(token.align[colIdx]);
-			const colWidth = columnWidths[colIdx] ?? 1000;
+			const colWidth = sumSpanWidth(columnWidths, colIdx, colSpan);
+			const isContinue = vMerge === 'continue';
 
 			rowCells.push(
 				new TableCell({
+					...(colSpan > 1 ? { columnSpan: colSpan } : {}),
+					...(vMerge === 'restart'
+						? {
+								verticalMerge: VerticalMergeType.RESTART,
+								verticalAlign: VerticalAlign.CENTER,
+							}
+						: isContinue
+							? { verticalMerge: VerticalMergeType.CONTINUE }
+							: {}),
 					width: { size: colWidth, type: WidthType.DXA },
 					margins: {
 						top: TABLE_CELL_VERTICAL_MARGIN_DXA,
@@ -222,9 +175,13 @@ export async function handleTable(
 										? 'TableTextRight'
 										: 'TableText',
 							alignment: alignType,
-							children: await parseInline(cell.tokens, {
-								allowBold: true,
-							}),
+							children: isContinue
+								? []
+								: await parseInline(cell.tokens, {
+										allowBold: true,
+										fontSizeHalfPoints:
+											fontSizes.bodyHalfPoints,
+									}),
 						}),
 					],
 				}),
@@ -248,6 +205,12 @@ export async function handleTable(
 						width: {
 							size: TOTAL_TABLE_WIDTH_DXA,
 							type: WidthType.DXA,
+						},
+						margins: {
+							top: TABLE_CELL_VERTICAL_MARGIN_DXA,
+							bottom: TABLE_CELL_VERTICAL_MARGIN_DXA,
+							left: TABLE_CELL_HORIZONTAL_MARGIN_DXA,
+							right: TABLE_CELL_HORIZONTAL_MARGIN_DXA,
 						},
 						children: [
 							new Paragraph({

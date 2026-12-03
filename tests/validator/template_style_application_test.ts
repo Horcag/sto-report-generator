@@ -299,7 +299,7 @@ $$x = 1$$
 		['МОДЕЛЬ, СИСТЕМА', 'ReferatKeywords'],
 		['Текст основного абзаца.', 'Normal'],
 		['Таблица 1', 'TableCaption'],
-		['Левый', 'TableTextCenter'],
+		['Левый', 'TableText'],
 		['Данные', 'TableText'],
 		['Середина', 'TableTextCenter'],
 		['42', 'TableTextRight'],

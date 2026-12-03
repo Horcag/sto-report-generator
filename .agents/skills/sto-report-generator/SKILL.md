@@ -81,7 +81,13 @@ citations require them. `--type` changes title-page text only; it is not a profi
   only snippets and levels without detector reasons). When an authorized corporate/institutional 4-level cabinet is
   available, use its full map (red `L3`, orange `L2`, yellow `L1`, clean `L0`) even at `0%` red to inspect and reduce
   remaining orange/yellow spans; empirical runs (19 consecutive checks spaced 2–6 minutes apart) showed flat latencies
-  (64–99 s) and zero throttling, though working from one map per pass remains good practice. Note that an un-updated
+  (64–99 s) and zero throttling, though working from one map per pass (or combining an initial corporate map with
+  free-pool `domate localize` probes between major passes before corporate confirmation, as in the
+  [humanities 4-level study](../../../docs/case-studies/russian-report-humanities-4level.md)) remains good practice.
+  For socio-humanitarian reports (history, law, political science), break canonical textbook chronology via
+  problem-historiographical and legal-textual structure rather than synonym paraphrase, avoid rewriting already-clean
+  `L0` sections, and select `"stylePreset": "sto-strict"` in `report.config.json` when strict non-bold STO typography
+  is required. Note that an un-updated
   `portable` TOC adds ~4 percentage points of false red that disappears after real Word COM acceptance.
 - Before source preflight, apply the bundled [`humanizer-ru`](../humanizer-ru/SKILL.md) skill to connected Russian prose
   that you draft or are asked to edit. Read its academic-genre exceptions and rewrite guide, remove actual chatbot
@@ -91,7 +97,12 @@ citations require them. `--type` changes title-page text only; it is not a profi
   `check`, `generate`, or CI. See `docs/report-authoring.md` for the author-facing procedure.
 - If figures come from a notebook, refresh or sync figures before building the DOCX. For report-specific figure scripts,
   install optional dependencies with `uv sync --group figures` if needed.
-- Run source preflight:
+- Run source preflight (review any `HINT: table-merge-candidate` lines when tables repeat left-column grouping keys;
+  use `<!-- merge: cols=1,2 -->` and/or `<<` / `^^` per GOST 7.32-2017 when vertical/horizontal cell merging improves
+  readability, or `<!-- merge: off -->` to keep a flat table explicitly; if `table-header-word-overflow` or
+  `table-header-formula-wrap` warns that a wide table header does not fit at 14 pt, adjust `<!-- widths: ... -->`
+  or reduce header/table font size with `<!-- font-size: header=12 -->` / `<!-- font-size: 12 -->`, 10–14 pt;
+  `accept-word` also runs rendered PDF table checks for border clipping and mid-word breaks):
 
 ```powershell
 npm run check:source -- reports/<report_name>

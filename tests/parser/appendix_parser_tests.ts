@@ -13,10 +13,18 @@ function getWordText(xml: string): string {
 		.join('');
 }
 
-function paragraphContaining(xml: string, text: string): string {
+function paragraphContaining(
+	xml: string,
+	text: string,
+	style?: string,
+): string {
 	const paragraph = xml
 		.match(/<w:p\b[\s\S]*?<\/w:p>/g)
-		?.find(paragraphXml => getWordText(paragraphXml).includes(text));
+		?.find(
+			paragraphXml =>
+				getWordText(paragraphXml).includes(text) &&
+				(!style || paragraphXml.includes('w:val="' + style + '"')),
+		);
 	assert.ok(paragraph, `Expected paragraph containing "${text}".`);
 	return paragraph;
 }
@@ -90,8 +98,8 @@ $$x=1 (@eq:a)$$
 	const explicitHeading = paragraphContaining(
 		explicitAppendixXml,
 		'Приложение А',
+		'AppendixHeading',
 	);
-	assert.ok(explicitHeading?.includes('w:val="AppendixHeading"'));
 	assert.match(explicitHeading, /w:br\s*\//);
 	assert.match(
 		explicitAppendixXml,
@@ -116,6 +124,7 @@ $$x=1 (@eq:a)$$
 		)?.[0];
 	assert.match(appendixStyle ?? '', /<w:jc w:val="center"\/>/);
 	assert.match(appendixStyle ?? '', /<w:pageBreakBefore\/>/);
+	assert.match(appendixStyle ?? '', /<w:outlineLvl w:val="0"\/>/);
 	await assert.rejects(
 		parseMarkdownToDocx(
 			String.raw`Данные приведены в \sto_appendix_ref{Б}.

@@ -189,9 +189,9 @@ def _run_properties(properties):
         _child(properties, name).set(W + "val", value)
 
 
-def _spacing(properties, caption=False):
+def _spacing(properties, line="360"):
     spacing = _child(properties, "spacing")
-    spacing.set(W + "line", "240" if caption else "360")
+    spacing.set(W + "line", line)
     spacing.set(W + "lineRule", "auto")
 
 
@@ -203,6 +203,8 @@ def _style_kind(style_id, styles):
             return "caption"
         if style_id in {"Formula", "MTDisplayEquation"}:
             return "math"
+        if style_id in {"TitlePageText", "TitlePageTopic"}:
+            return "title"
         style = styles.get(style_id)
         if style is None:
             break
@@ -212,6 +214,8 @@ def _style_kind(style_id, styles):
             return "caption"
         if display_name == "Display Equation":
             return "math"
+        if display_name in {"+Тит_Абзац по центру", "+Тит_Тема ВКР"}:  # noqa: RUF001
+            return "title"
         based_on = style.find(W + "basedOn")
         style_id = based_on.get(W + "val") if based_on is not None else None
     return "ordinary"
@@ -219,6 +223,10 @@ def _style_kind(style_id, styles):
 
 def _caption(style_id, styles):
     return _style_kind(style_id, styles) == "caption"
+
+
+def _title_style(style_id, styles):
+    return _style_kind(style_id, styles) == "title"
 
 
 def _math_style(style_id, styles):
@@ -300,7 +308,12 @@ def normalize_strict_sto_docx(docx_path: str | Path) -> int:
                 )
             )
             if not math_spacing:
-                _spacing(properties, _caption(style_id, styles))
+                if _title_style(style_id, styles):
+                    existing = properties.find(W + "spacing")
+                    existing_line = existing.get(W + "line") if existing is not None else None
+                    _spacing(properties, "360" if existing_line == "360" else "240")
+                else:
+                    _spacing(properties, "240" if _caption(style_id, styles) else "360")
             if code:
                 _child(properties, "pStyle").set(W + "val", "Normal")
                 _child(properties, "jc").set(W + "val", "both")
@@ -333,7 +346,11 @@ def normalize_strict_sto_docx(docx_path: str | Path) -> int:
                 if style.get(W + "type") == "paragraph" and not _math_style(
                     style.get(W + "styleId"), styles
                 ):
-                    _spacing(_child(style, "pPr"), _caption(style.get(W + "styleId"), styles))
+                    sid = style.get(W + "styleId")
+                    _spacing(
+                        _child(style, "pPr"),
+                        "240" if (_caption(sid, styles) or _title_style(sid, styles)) else "360",
+                    )
         serialized = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
         # Serialization alone must not rewrite unrelated parts.
         if etree.tostring(etree.fromstring(data)) != etree.tostring(root):

@@ -71,7 +71,7 @@ export function validateMicrotypography(
 		);
 	}
 
-	if (/\[0]/.test(content)) {
+	if (/\[0]/.test(text)) {
 		issues.push(
 			issue(
 				'zero-citation',
@@ -85,7 +85,7 @@ export function validateMicrotypography(
 		STO_RULES.validation.manualCitationNumberPattern,
 		'g',
 	);
-	for (const match of content.matchAll(manualCitationPattern)) {
+	for (const match of text.matchAll(manualCitationPattern)) {
 		issues.push(
 			issue(
 				'manual-source-citation',
@@ -96,7 +96,7 @@ export function validateMicrotypography(
 		);
 	}
 
-	if (/\*\*[^*]+\*\*/.test(content)) {
+	if (/\*\*[^*]+\*\*/.test(text)) {
 		issues.push(
 			issue(
 				'forbidden-bold-markdown',

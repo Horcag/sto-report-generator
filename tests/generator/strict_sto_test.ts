@@ -124,6 +124,12 @@ async function main(): Promise<void> {
 			originalParts,
 			'Повторная нормализация идемпотентна',
 		);
+		const strictDocument = originalParts.get('word/document.xml') ?? '';
+		assert.match(
+			strictDocument,
+			/<w:pStyle w:val="TitlePageText"\/>[\s\S]*?<w:spacing[^>]*w:line="240"/,
+			'Титульный лист сохраняет одинарный интервал в строгом режиме',
+		);
 		const cases: Array<
 			[
 				string,
@@ -170,7 +176,11 @@ async function main(): Promise<void> {
 			[
 				'spacing',
 				'word/document.xml',
-				xml => xml.replace('w:line="360"', 'w:line="240"'),
+				xml =>
+					xml.replace(
+						/(<w:pStyle w:val="Normal"\/>[\s\S]*?<w:spacing[^>]*?)w:line="360"/,
+						'$1w:line="240"',
+					),
 				'spacing',
 			],
 			[

@@ -18,6 +18,7 @@ import {
 	testSumProductConversion,
 } from './integral_arguments.test';
 import { testScriptStructure } from './script_structure.test';
+import { testUprightIdentifierConversion } from './upright_identifiers.test';
 
 assert.equal(
 	normalizeMathJaxImportSpecifier(
@@ -42,6 +43,7 @@ async function main(): Promise<void> {
 	await testIntegralConversion();
 	await testSumProductConversion();
 	await testFractionDelimiterConversion();
+	await testUprightIdentifierConversion();
 	assert.doesNotThrow(() => convertLatex2Math('\\frac{1}{x^2 - 1}'));
 	const semanticMath = [
 		'\\stovec{a}',

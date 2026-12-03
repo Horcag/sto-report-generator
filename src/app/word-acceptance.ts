@@ -26,6 +26,7 @@ import {
 	resolveWordAcceptanceStylePreset,
 } from './word-acceptance-styles';
 import { preserveWordPdfImages } from './word-pdf-quality';
+import { verifyWordPdfTableLayout } from './word-pdf-table-check';
 
 const PACKAGE_ROOT = path.resolve(__dirname, '..', '..');
 export const WORD_ACCEPTANCE_REQUEST_SCHEMA_VERSION = 1;
@@ -450,6 +451,7 @@ function runWordAcceptanceAttempt(
 			plan.localManifest,
 			manifest,
 		);
+		verifyWordPdfTableLayout(plan, manifest);
 		assertStrictStoMarker(plan.localAcceptedDocx, plan.request.stylePreset);
 		assertNoOrdinaryBodyBold(plan.localAcceptedDocx);
 		manifest.status = 'accepted';

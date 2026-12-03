@@ -88,7 +88,7 @@ $$I'=\operatorname{clip}(\alpha I+\beta,0,1).$$
 
 Single-letter and extensible accents:
 
-$$\operatorname{Accents}=\hat{d}_i+\widehat{d}_i+\widehat{abc}.$$
+$$\operatorname{Accents}=\hat{d}_i+\widehat{d}_i+\widehat{a\,b\,c}.$$
 
 Empty upper summation limits:
 

@@ -331,6 +331,16 @@ export function validateObjectReferences(
 				: /^примеч/i.test(match[0])
 					? 'note'
 					: 'eq';
+		const after = allText.slice((match.index ?? 0) + match[0].length);
+		if (
+			kind === 'eq' &&
+			/^\d{4}$/.test(match[1]) &&
+			/^(?:\s*[–-]\s*\d{4})?\s*(?:г\.|гг\.|год[а-яё]*(?![а-яёa-z0-9_]))/iu.test(
+				after,
+			)
+		) {
+			continue;
+		}
 		if (!knownNumbers.has(`${kind}:${match[1]}`)) {
 			issues.push(
 				issue(

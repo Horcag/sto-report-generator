@@ -20,6 +20,7 @@ export const APPENDIX_STYLES: NonNullable<IStylesOptions['paragraphStyles']> = [
 				line: TYPOGRAPHY.normalLineSpacingDxa,
 				lineRule: 'auto',
 			},
+			outlineLevel: 0,
 			// @ts-expect-error docx accepts this OOXML paragraph property but omits it from the public style type.
 			pageBreakBefore: true,
 			keepNext: true,

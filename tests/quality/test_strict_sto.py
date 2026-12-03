@@ -14,6 +14,7 @@ DOCUMENT = """<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocess
 <w:p><w:pPr><w:pStyle w:val="Heading1"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="FF0000" w:themeColor="accent1"/><w:sz w:val="40"/></w:rPr><w:t>Heading</w:t></w:r></w:p>
 <w:p><w:pPr><w:pStyle w:val="Code"/><w:ind w:left="300" w:hanging="20"/></w:pPr><w:r><w:t>code</w:t></w:r></w:p>
 <w:p><w:pPr><w:pStyle w:val="TableCaption"/></w:pPr><w:r><w:t>Table</w:t></w:r></w:p>
+<w:p><w:pPr><w:pStyle w:val="TitlePageText"/><w:spacing w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:t>Title</w:t></w:r></w:p>
 <w:p><w:pPr><w:pStyle w:val="Formula"/><w:spacing w:line="240"/></w:pPr><m:oMath><m:r><w:rPr><w:b/><w:rFonts w:ascii="Cambria Math"/></w:rPr><m:t>x</m:t></m:r></m:oMath></w:p>
 <w:tbl><w:tr><w:tc><w:p><w:r><w:t>Cell</w:t></w:r></w:p><w:p><w:pPr><w:spacing w:line="1" w:lineRule="exact"/></w:pPr></w:p></w:tc></w:tr></w:tbl>
 <w:p><w:r><w:drawing/></w:r></w:p>
@@ -51,7 +52,9 @@ class StrictStoTests(unittest.TestCase):
                 self.assertEqual(etree.tostring(root.find(".//m:oMath", NS)), math)
                 self.assertEqual(archive.read("word/media/image.png"), b"image-bytes")
                 self.assertEqual(root.find(".//w:drawing/..", NS).find(W + "rPr"), None)
-                heading, code, caption, formula, cell, closing, _ = root.findall(".//w:p", NS)
+                heading, code, caption, title_para, formula, cell, closing, _ = root.findall(
+                    ".//w:p", NS
+                )
                 self.assertEqual(heading.find("w:pPr/w:jc", NS).get(W + "val"), "center")
                 for paragraph in (heading, code, cell):
                     self.assertEqual(paragraph.find("w:pPr/w:spacing", NS).get(W + "line"), "360")
@@ -69,6 +72,7 @@ class StrictStoTests(unittest.TestCase):
                 self.assertEqual(code.find("w:pPr/w:ind", NS).get(W + "left"), "0")
                 self.assertEqual(code.find("w:pPr/w:jc", NS).get(W + "val"), "both")
                 self.assertEqual(caption.find("w:pPr/w:spacing", NS).get(W + "line"), "240")
+                self.assertEqual(title_para.find("w:pPr/w:spacing", NS).get(W + "line"), "240")
                 self.assertEqual(formula.find("w:pPr/w:spacing", NS).get(W + "line"), "240")
                 self.assertEqual(closing.find("w:pPr/w:spacing", NS).get(W + "line"), "1")
                 for part in ("word/styles.xml", "word/numbering.xml", "word/footer1.xml"):

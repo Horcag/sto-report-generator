@@ -18,6 +18,7 @@ from .script_structure import (
     prepare_nary_operators,
     restore_literal_nary,
 )
+from .upright_identifiers import normalize_upright_mathml_identifiers
 
 ACCENT_CHARS = {
     "~": "\u0303",  # combining tilde
@@ -33,35 +34,13 @@ EXPLICIT_MATH_SPACES = {
     r"\quad": ("\ue000", "\u2003"),
     r"\qquad": ("\ue001", "\u2003\u2003"),
 }
-UPRIGHT_OPERATOR_COMMANDS = {
-    r"\arccos",
-    r"\arcsin",
-    r"\arctan",
-    r"\cos",
-    r"\cosh",
-    r"\exp",
-    r"\lg",
-    r"\lim",
-    r"\ln",
-    r"\log",
-    r"\max",
-    r"\min",
-    r"\sin",
-    r"\sinh",
-    r"\sup",
-    r"\tan",
-    r"\tanh",
-}
 
 
 def normalize_mathml_operators(mathml: str, literals: dict[str, str]) -> str:
     """Preserve named functions and explicit TeX spacing through run merging."""
     root = etree.fromstring(mathml.encode("utf-8"))
     literals.update(prepare_nary_operators(root))
-    for identifier in root.iter(f"{{{MATHML_NS}}}mi", f"{{{MATHML_NS}}}mo"):
-        command = identifier.get("data-latex", "")
-        if command.startswith(r"\operatorname{") or command in UPRIGHT_OPERATOR_COMMANDS:
-            identifier.tag = f"{{{MATHML_NS}}}mtext"
+    normalize_upright_mathml_identifiers(root)
     for space in root.iter(f"{{{MATHML_NS}}}mspace"):
         replacement = EXPLICIT_MATH_SPACES.get(space.get("data-latex", ""))
         if replacement is None:

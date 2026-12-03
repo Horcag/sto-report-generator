@@ -24,7 +24,7 @@ function New-Collection($Items) {
     return $collection
 }
 
-function New-Paragraph($Alignment, $SpaceAfter, $LeftIndent) {
+function New-Paragraph($Style, $Alignment, $SpaceAfter, $LeftIndent) {
     $format = [pscustomobject]@{
         Alignment = $Alignment
         SpaceAfter = $SpaceAfter
@@ -37,7 +37,7 @@ function New-Paragraph($Alignment, $SpaceAfter, $LeftIndent) {
             LeftIndent = $this.LeftIndent
         }
     }
-    return [pscustomobject]@{ Format = $format }
+    return [pscustomobject]@{ Style = $Style; Format = $format }
 }
 
 function New-Cell($Text, $Paragraphs) {
@@ -52,23 +52,23 @@ function New-Cell($Text, $Paragraphs) {
 }
 
 # Model the boundary after FormattedText copying: earlier paragraph marks carry
-# formatting, but the last paragraph keeps the first data row's formatting.
+# formatting, but the last paragraph keeps the first data row's style and formatting.
 $sourceCells = @(
-    (New-Cell 'Single paragraph' @((New-Paragraph 1 6 2))),
+    (New-Cell 'Single paragraph' @((New-Paragraph 'TableText' 1 6 2))),
     (New-Cell "First`rSecond`rLast" @(
-        (New-Paragraph 1 3 0), (New-Paragraph 1 6 2), (New-Paragraph 1 9 4)
+        (New-Paragraph 'TableText' 1 3 0), (New-Paragraph 'TableText' 1 6 2), (New-Paragraph 'TableText' 1 9 4)
     ))
 )
 $targetCells = @(
-    (New-Cell '' @((New-Paragraph 0 0 0))),
+    (New-Cell '' @((New-Paragraph 'TableTextRight' 2 0 0))),
     (New-Cell '' @(
-        (New-Paragraph 1 3 0), (New-Paragraph 1 6 2), (New-Paragraph 0 0 0)
+        (New-Paragraph 'TableText' 1 3 0), (New-Paragraph 'TableText' 1 6 2), (New-Paragraph 'TableTextRight' 2 0 0)
     ))
 )
 $sourceHeader = [pscustomobject]@{ Cells = (New-Collection $sourceCells) }
 $targetHeader = [pscustomobject]@{ Cells = (New-Collection $targetCells); HeadingFormat = 0 }
 $sourceTable = [pscustomobject]@{ Rows = (New-Collection @($sourceHeader)) }
-$dataRow = [pscustomobject]@{ Cells = (New-Collection @((New-Cell 'Data' @((New-Paragraph 0 0 0))))) }
+$dataRow = [pscustomobject]@{ Cells = (New-Collection @((New-Cell 'Data' @((New-Paragraph 'TableTextRight' 2 0 0))))) }
 $targetRows = New-Collection @($dataRow)
 $targetRows | Add-Member NoteProperty AddedHeader $targetHeader
 $targetRows | Add-Member NoteProperty BeforeRow $null
@@ -90,6 +90,9 @@ for ($cellIndex = 0; $cellIndex -lt $sourceCells.Count; $cellIndex++) {
         throw 'Header copying included an end-of-cell mark.'
     }
     for ($index = 1; $index -le $from.Paragraphs.Count; $index++) {
+        if ($to.Paragraphs.Item($index).Style -ne $from.Paragraphs.Item($index).Style) {
+            throw "Header cell $cellIndex paragraph $index lost its named style."
+        }
         foreach ($property in @('Alignment', 'SpaceAfter', 'LeftIndent')) {
             if ($to.Paragraphs.Item($index).Format.$property -ne $from.Paragraphs.Item($index).Format.$property) {
                 throw "Header cell $cellIndex paragraph $index lost $property."
@@ -97,8 +100,9 @@ for ($cellIndex = 0; $cellIndex -lt $sourceCells.Count; $cellIndex++) {
         }
     }
 }
+$dataParagraph = $dataRow.Cells.Item(1).Range.Paragraphs.Item(1)
 if ($targetHeader.HeadingFormat -ne -1 -or $targetRows.BeforeRow -ne $dataRow -or
-    $dataRow.Cells.Item(1).Range.Paragraphs.Item(1).Format.Alignment -ne 0) {
+    $dataParagraph.Style -ne 'TableTextRight' -or $dataParagraph.Format.Alignment -ne 2) {
     throw 'Header insertion changed the first data row or lost the repeated-header flag.'
 }
-Write-Output 'Word header copy tests passed: single and multi-paragraph formatting, text, cell boundaries, data row, repeat flag.'
+Write-Output 'Word header copy tests passed: single and multi-paragraph style and formatting, text, cell boundaries, data row, repeat flag.'

@@ -1,6 +1,6 @@
 import { ReportConfig } from '../report-config';
 
-export type SourcePreflightSeverity = 'error' | 'warning';
+export type SourcePreflightSeverity = 'error' | 'warning' | 'hint';
 
 export interface SourcePreflightIssue {
 	code: string;

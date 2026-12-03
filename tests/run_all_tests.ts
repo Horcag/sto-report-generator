@@ -31,6 +31,8 @@ const tests = [
 	['tests/shared/run_math_converter_tests.ts'],
 	['tests/shared/run_math_matrix_tests.ts'],
 	['tests/shared/run_math_system_tests.ts'],
+	['tests/shared/table_merge.test.ts'],
+	['tests/shared/table_fit_font.test.ts'],
 	['tests/shared/dependency_security_tests.ts'],
 	['tests/shared/steiger_zod_security_test.ts'],
 	['tests/validator/run_validator_tests.ts'],

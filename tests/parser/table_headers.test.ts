@@ -55,6 +55,13 @@ async function run(): Promise<void> {
 					['center', 'center', 'center'],
 					`All headers must be centered independently of ${separator}`,
 				);
+				assert.deepEqual(
+					[...rows[0].getElementsByTagNameNS(W, 'pStyle')].map(
+						element => element.getAttributeNS(W, 'val'),
+					),
+					['TableText', 'TableText', 'TableText'],
+					`All headers must use the base table style independently of ${separator}`,
+				);
 				const expectedDataAlignments = separator
 					.split('|')
 					.slice(1, -1)
@@ -90,7 +97,7 @@ async function run(): Promise<void> {
 		fs.rmSync(temporary, { recursive: true, force: true });
 	}
 	console.log(
-		`Table header generation: ${cases} alignment matrices passed (header, data, repeat, breaks, row splitting).`,
+		`Table header generation: ${cases} alignment matrices passed (header style, header and data alignment, repeat, breaks, row splitting).`,
 	);
 }
 

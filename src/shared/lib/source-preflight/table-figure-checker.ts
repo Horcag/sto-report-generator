@@ -2,7 +2,10 @@ import { Lexer } from 'marked';
 
 import { STO_RULES } from '@/shared/config';
 
+import { isMergeSentinel } from '../docx';
 import { validateTableCellContent } from './table-cell-checker';
+import { validateTableFit } from './table-fit-checker';
+import { validateTableMerges } from './table-merge-checker';
 import { maskSourceCodeFences } from './text-context';
 import { SourcePreflightIssue } from './types';
 import {
@@ -68,6 +71,7 @@ export function validateMarkdownTables(
 			);
 		}
 		for (const cell of headerCells) {
+			if (isMergeSentinel(cell)) continue;
 			if (cell.length === 0) {
 				issues.push(
 					issue(
@@ -135,6 +139,8 @@ export function validateMarkdownTables(
 			}
 		}
 		validateTableCellContent(file, headerCells, bodyCells, i + 3, issues);
+		validateTableMerges(file, lines, i, headerCells, bodyCells, issues);
+		validateTableFit(file, lines, i, headerCells, bodyCells, issues);
 		i += rowCount + 1;
 	}
 }

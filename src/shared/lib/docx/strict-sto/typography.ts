@@ -60,7 +60,9 @@ export function normalizeStrictStoXml(xml: string, stylesXml = ''): string {
 					if (kind !== 'math') {
 						setSpacing(
 							ensureWordChild(style, 'pPr'),
-							kind === 'caption' ? '240' : '360',
+							kind === 'caption' || kind === 'title'
+								? '240'
+								: '360',
 						);
 					}
 				}
@@ -90,8 +92,15 @@ export function normalizeStrictStoXml(xml: string, stylesXml = ''): string {
 				continue;
 			const properties = ensureWordChild(paragraph, 'pPr');
 			const kind = paragraphSpacingKind(paragraph, stylesXml);
-			if (kind !== 'math')
+			if (kind === 'title') {
+				const existingLine = wordChild(
+					properties,
+					'spacing',
+				)?.getAttributeNS(WORD_NS, 'line');
+				setSpacing(properties, existingLine === '360' ? '360' : '240');
+			} else if (kind !== 'math') {
 				setSpacing(properties, kind === 'caption' ? '240' : '360');
+			}
 			if (code) {
 				const indent = ensureWordChild(properties, 'ind');
 				indent.removeAttributeNS(WORD_NS, 'hanging');

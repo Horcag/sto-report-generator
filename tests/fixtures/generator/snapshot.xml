@@ -630,7 +630,7 @@
 </w:p>
 <w:p>
 <w:pPr>
-<w:pStyle w:val="TOCHeading"/>
+<w:pStyle w:val="StructuralHeadingNoTOC"/>
 </w:pPr>
 <w:r>
 <w:t xml:space="preserve">Содержание</w:t>
@@ -1194,7 +1194,7 @@
 </w:tcPr>
 <w:p>
 <w:pPr>
-<w:pStyle w:val="TableTextCenter"/>
+<w:pStyle w:val="TableText"/>
 <w:jc w:val="center"/>
 </w:pPr>
 <w:r>
@@ -1214,7 +1214,7 @@
 </w:tcPr>
 <w:p>
 <w:pPr>
-<w:pStyle w:val="TableTextCenter"/>
+<w:pStyle w:val="TableText"/>
 <w:jc w:val="center"/>
 </w:pPr>
 <w:r>
@@ -1234,7 +1234,7 @@
 </w:tcPr>
 <w:p>
 <w:pPr>
-<w:pStyle w:val="TableTextCenter"/>
+<w:pStyle w:val="TableText"/>
 <w:jc w:val="center"/>
 </w:pPr>
 <w:r>
