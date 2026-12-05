@@ -203,3 +203,4 @@
 {"timestamp":"2026-11-26T05:09:04.279691806+04:00","action":"move","task_id":33,"detail":"in-progress -\u003e done"}
 {"timestamp":"2026-11-26T05:09:08.870095578+04:00","action":"edit","task_id":33,"detail":"Обновление WordCraft до 0.19.1 и сверка с Word"}
 {"timestamp":"2026-11-26T05:09:08.870193991+04:00","action":"release","task_id":33,"detail":"stone-halo"}
+{"timestamp":"2026-12-05T18:13:59.670359772+04:00","action":"create","task_id":34,"detail":"Обновление WordCraft до 0.20.1 и сверка с Word"}
