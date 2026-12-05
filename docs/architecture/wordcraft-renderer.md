@@ -8,8 +8,8 @@ the separate Microsoft Word acceptance command.
 
 ## Runtime contract
 
-- Supported CLI: **0.19.1**, release commit `5d658dc033f3139926839bffd6ae0eef558c210c`.
-- Install `wordcraft-cli` from its [official release](https://github.com/storytold/wordcraft/releases/tag/v0.19.1).
+- Supported CLI: **0.20.1**, release commit `f2e6403b9cf5284ea13101187aa365842a438f8e`.
+- Install `wordcraft-cli` from its [official release](https://github.com/storytold/wordcraft/releases/tag/v0.20.1).
   Use `PATH`, `WORDCRAFT_CLI`, or the `--wordcraft` argument. Nothing is downloaded at render time.
 - Run `uv sync` in the generator installation directory. The renderer executes that directory's
   `.venv` Python directly; the helper uses the existing XML/statistics package and never invokes COM.
@@ -23,10 +23,12 @@ the separate Microsoft Word acceptance command.
 - Adapter `--strict-fonts` checks font families; it is distinct from upstream CLI `--strict`
   on `convert` and `render`. The adapter does not claim upstream strict checks for `run` or `script`.
 
-Wordcraft 0.19.1 uses `craft-libs` for DOCX and RTF. Its PDF exporter resolves unlocked
-body `PAGEREF` fields against the export layout. The adapter still explicitly updates
-fields and prepares the TOC on a copy. See the [0.19.1 audit](../audits/2026-11-26-wordcraft-0191.md)
-for the matched inputs, layout measurements, and remaining differences with Word.
+Wordcraft 0.20.1 builds on the `craft-libs` DOCX/RTF pipeline from 0.19.1, adds PDF
+structure tags for tables, links and figures, adds `wordcraft-cli validate`, and aligns
+inline picture heights, line-end kerning, fallback-glyph line height and rotated table
+cell wrapping closer to Word. The adapter still explicitly updates fields and prepares the
+TOC on a copy. See the [0.20.1 audit](../audits/2026-12-05-wordcraft-0201.md) for the
+matched inputs, layout measurements, and remaining differences with Word.
 
 ## Render sequence
 
