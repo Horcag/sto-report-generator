@@ -11,6 +11,7 @@ import { readDocxEntry } from '@/shared/lib/docx';
 import { runAppendixParserTests } from './appendix_parser_tests';
 import { runCitationLocatorTests } from './citation_locator_tests';
 import { runEntityParserTests } from './entity_parser_tests';
+import { runSectionTemplateParserTests } from './section_template_parser_tests';
 import { runSemanticParserTests } from './semantic_parser_tests';
 import { runTableParserTests } from './table_parser_tests';
 
@@ -465,6 +466,12 @@ async function main(): Promise<void> {
 		'Russian letter list items must be separate paragraphs.',
 	);
 
+	await runSectionTemplateParserTests(
+		tempRoot,
+		packAndReadXml,
+		paragraphContaining,
+		getWordText,
+	);
 	console.log('Parser tests passed.');
 }
 

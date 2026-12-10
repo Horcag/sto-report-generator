@@ -121,5 +121,21 @@ export function validateMarkdownHeadings(
 		for (const match of searchableLines[index].matchAll(structural)) {
 			checkHeadingText(file, index + 1, match[1], issues, true);
 		}
+		const subheading = /\\sto_subheading\{((?:[^{}]|\{[^{}]*\})+)\}/g;
+		for (const match of searchableLines[index].matchAll(subheading)) {
+			const text = match[1].trim();
+			if (/[.]$/.test(text)) {
+				issues.push(
+					issue(
+						'markdown-heading-final-period',
+						'markdown headings must not end with a final period.',
+						file,
+						index + 1,
+						'warning',
+					),
+				);
+			}
+			checkHeadingText(file, index + 1, text, issues, false);
+		}
 	}
 }

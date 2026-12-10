@@ -9,6 +9,7 @@ import { APPENDIX_STYLES } from './sto-appendix-styles';
 import { ELEMENT_STYLES } from './sto-element-styles';
 import {
 	createNumberedHeadingStyle,
+	createUnnumberedSubheadingStyle,
 	HEADING_NUMBERING_REFERENCE,
 	NUMBERED_HEADING_STYLE_IDS,
 } from './sto-heading-styles';
@@ -26,17 +27,16 @@ import {
 
 export { TOC_HEADING_STYLE_ID } from './sto-toc-styles';
 export * from './sto-style-preset';
-
 export {
 	getNumberedHeadingStyleId,
 	HEADING_NUMBERING_REFERENCE,
 	NUMBERED_HEADING_STYLE_IDS,
+	UNNUMBERED_SUBHEADING_STYLE_ID,
 } from './sto-heading-styles';
 
 const TYPOGRAPHY = STO_RULES.typography;
 const NESTED_LIST_INDENT = TYPOGRAPHY.nestedListIndentStepDxa;
 const BIBLIOGRAPHY_PARAGRAPH = STO_RULES.bibliography.paragraph;
-
 export const STRUCTURAL_HEADING_STYLE_ID = 'StructuralHeading';
 export const STRUCTURAL_HEADING_NO_TOC_STYLE_ID = 'StructuralHeadingNoTOC';
 type ParagraphStyle = NonNullable<IStylesOptions['paragraphStyles']>[number];
@@ -57,7 +57,6 @@ function applySamaraTemplate2022StyleNames(
 }
 
 export const MARGINS = { ...STO_RULES.page.marginsDxa };
-
 export const STO_STYLES: IStylesOptions = {
 	default: {
 		document: {
@@ -151,6 +150,7 @@ export const STO_STYLES: IStylesOptions = {
 		...NUMBERED_HEADING_STYLE_IDS.slice(1).map((_, index) =>
 			createNumberedHeadingStyle(index + 2),
 		),
+		createUnnumberedSubheadingStyle(),
 		{
 			id: 'FigureCaption',
 			name: 'Figure Caption',
