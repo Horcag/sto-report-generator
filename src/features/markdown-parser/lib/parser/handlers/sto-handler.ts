@@ -19,10 +19,12 @@ import {
 	STO_RULES,
 	STRUCTURAL_HEADING_NO_TOC_STYLE_ID,
 	STRUCTURAL_HEADING_STYLE_ID,
+	UNNUMBERED_SUBHEADING_STYLE_ID,
 } from '@/shared/config';
 
 import {
 	DocxElement,
+	InlineDocxElement,
 	ParserContext,
 	ProcessTokensContext,
 	StoFlagToken,
@@ -42,7 +44,24 @@ export async function handleStoFlag(
 		ctx: ProcessTokensContext,
 	) => Promise<DocxElement[]>,
 	currentContext: ProcessTokensContext,
+	parseInline?: (tokens: Token[]) => Promise<InlineDocxElement[]>,
 ): Promise<DocxElement[]> {
+	if (token.flagType === 'subheading') {
+		const text = token.text?.trim();
+		if (!text) {
+			throw new Error('STO subheading token is missing text.');
+		}
+		const children =
+			parseInline && token.tokens?.length
+				? await parseInline(token.tokens)
+				: [new TextRun(text)];
+		return [
+			new Paragraph({
+				style: UNNUMBERED_SUBHEADING_STYLE_ID,
+				children,
+			}),
+		];
+	}
 	if (token.flagType === 'referat_field') {
 		if (currentContext.structuralHeading !== 'РЕФЕРАТ') {
 			throw new Error(

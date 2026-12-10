@@ -74,7 +74,7 @@ const stoTokenizerSources = new WeakMap<TokenizerThis['lexer'], string>();
 
 function findStoStart(source: string): number | undefined {
 	return maskMarkdownMathAndCode(source).match(
-		/\\sto_structural_heading\{|\\sto_appendix\{|\\sto_referat_(?:characteristics|application)\{|\\begin\{/,
+		/\\sto_structural_heading\{|\\sto_subheading\{|\\sto_appendix\{|\\sto_referat_(?:characteristics|application)\{|\\begin\{/,
 	)?.index;
 }
 
@@ -97,6 +97,18 @@ export const stoExtension = {
 				raw: match[0],
 				flagType: 'structural_heading',
 				text: match[1],
+			};
+		}
+
+		match = /^\\sto_subheading\{((?:[^{}]|\{[^{}]*\})+)\}/.exec(src);
+		if (match) {
+			const text = match[1].trim();
+			return {
+				type: 'stoFlag',
+				raw: match[0],
+				flagType: 'subheading',
+				text,
+				tokens: this.lexer.inlineTokens(text),
 			};
 		}
 

@@ -279,6 +279,13 @@ class MarkdownParser {
 							this.context,
 							this.processTokens.bind(this),
 							tokenContext,
+							tks =>
+								parseInline(
+									tks,
+									this.context,
+									this.getCitationNum,
+									this.replaceRefs,
+								),
 						)),
 					);
 					if (legacyAppendixTitle) tokenIndex = headingIndex;

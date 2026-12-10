@@ -443,6 +443,43 @@ title: Test
 			.join(', '),
 	);
 
+	const contentStructuralSections = runSourcePreflight(
+		writeReport(
+			'content-structural-section-tables-and-subheading',
+			validFiles({
+				'02a_task.md': `\\sto_structural_heading{ЗАДАНИЕ}\n\nИсходные данные приведены в таблицах @tab:inputs и @tab:pc.\n\nТаблица 1.1 – Исходные данные (@tab:inputs)\n\n| Параметр | Значение |\n| :--- | :--- |\n| $K$ | 6 |\n\nТаблица 1.2 – Характеристики ПК (@tab:pc)\n\n| Процессор | Модель |\n| :--- | :--- |\n| CPU | i5 |\n`,
+				'04_results.md': `\\sto_structural_heading{ЭКСПЕРИМЕНТАЛЬНЫЕ ИССЛЕДОВАНИЯ}\n\n\\sto_subheading{Результаты работы программ с параметром $Q$}\n\nВ таблице @tab:res и на рисунке @fig:main показаны результаты.\n\nТаблица 2.1 – Время работы (@tab:res)\n\n| $N$ | $t_s$, с |\n| :---: | :---: |\n| 100 | 0,10 |\n\nРисунок 1 – График (@fig:main)\n\n\\sto_subheading{Выводы}\n\nОсновные наблюдения.\n`,
+			}),
+		),
+	);
+	assert.deepEqual(
+		contentStructuralSections.issues
+			.filter(item => item.severity === 'error')
+			.map(item => item.code),
+		[],
+	);
+	expectIssue(
+		'section-table-under-intro-still-requires-section',
+		validFiles({
+			'03_intro.md': `\\sto_structural_heading{ВВЕДЕНИЕ}\n\nВ таблице 1.1 приведены данные.\n\nТаблица 1.1 – Данные (@tab:intro)\n`,
+		}),
+		'object-number-section-missing',
+	);
+	expectWarning(
+		'subheading-lowercase-warning',
+		validFiles({
+			'04_results.md': `\\sto_structural_heading{ЭКСПЕРИМЕНТАЛЬНЫЕ ИССЛЕДОВАНИЯ}\n\n\\sto_subheading{выводы}\n`,
+		}),
+		'markdown-heading-lowercase-start',
+	);
+	expectWarning(
+		'subheading-final-period-warning',
+		validFiles({
+			'04_results.md': `\\sto_structural_heading{ЭКСПЕРИМЕНТАЛЬНЫЕ ИССЛЕДОВАНИЯ}\n\n\\sto_subheading{Выводы.}\n`,
+		}),
+		'markdown-heading-final-period',
+	);
+
 	runBibliographySpecialTypeTests({
 		validFiles,
 		expectIssue,

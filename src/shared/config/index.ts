@@ -1,3 +1,4 @@
+export * from './section-heading';
 export * from './sto-appendix';
 export * from './sto-inline-list';
 export * from './sto-rules';

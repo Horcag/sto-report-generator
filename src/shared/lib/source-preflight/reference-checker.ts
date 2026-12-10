@@ -1,4 +1,10 @@
 import {
+	isContentStructuralHeading,
+	resolveMarkdownHeadingSection,
+	resolveSectionDirective,
+} from '@/shared/config';
+
+import {
 	LabelDefinition,
 	LabelDefinitions,
 	SourceFile,
@@ -131,15 +137,34 @@ export function validateObjectReferences(
 		let inMathBlock = false;
 		for (let index = 0; index < lines.length; index++) {
 			const line = lines[index].trim();
-			const sectionHeading = /^#\s+(\d+)\s+\S/.exec(line);
-			if (!appendix && sectionHeading)
-				section = Number(sectionHeading[1]);
-			const heading =
-				/^\\sto_structural_heading\{ПРИЛОЖЕНИЕ\s+([А-Я])\}/i.exec(line);
+			const explicitSection = !appendix
+				? resolveSectionDirective(line)
+				: undefined;
+			if (explicitSection !== undefined) {
+				section = explicitSection;
+			}
+			const sectionHeading = /^#\s+(.+?)\s*$/.exec(line);
+			if (!appendix && sectionHeading) {
+				section = resolveMarkdownHeadingSection(
+					sectionHeading[1],
+					section,
+				);
+			}
+			const heading = /^\\sto_structural_heading\{([^}]+)\}/i.exec(line);
+			const appendixStructural =
+				heading && /^ПРИЛОЖЕНИЕ\s+([А-Я])$/i.exec(heading[1].trim());
 			const explicitAppendix =
 				/^\\sto_appendix\{([А-Я])\}\{[^}]+\}/i.exec(line);
-			if (heading || explicitAppendix)
-				appendix = (heading ?? explicitAppendix)![1].toUpperCase();
+			if (appendixStructural || explicitAppendix) {
+				appendix = (appendixStructural ??
+					explicitAppendix)![1].toUpperCase();
+			} else if (
+				!appendix &&
+				heading &&
+				isContentStructuralHeading(heading[1])
+			) {
+				section = (section ?? 0) + 1;
+			}
 			const counters = appendix
 				? (appendixCounters.get(appendix) ?? {
 						fig: 0,

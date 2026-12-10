@@ -43,7 +43,11 @@ export interface StoFlagToken {
 	type: 'stoFlag';
 	raw: string;
 	flagType:
-		'structural_heading' | 'appendix' | 'environment' | 'referat_field';
+		| 'structural_heading'
+		| 'subheading'
+		| 'appendix'
+		| 'environment'
+		| 'referat_field';
 	text?: string;
 	referatField?: 'characteristics' | 'application';
 	appendix?: AppendixHeading;
