@@ -393,6 +393,32 @@ export function runSyntheticLayoutTests(
 		false,
 	);
 
+	const draw = '<w:p><w:r><w:drawing/></w:r></w:p>';
+	const panel = (letter: string) =>
+		`<w:p><w:pPr><w:pStyle w:val="FigurePanelLabel"/></w:pPr><w:r><w:t>${letter})</w:t></w:r></w:p>`;
+	const figureCaption =
+		'<w:p><w:pPr><w:pStyle w:val="FigureCaption"/></w:pPr><w:r><w:t>Рисунок Д.1 – Панели</w:t></w:r></w:p>';
+	for (const [name, body, expected] of [
+		['paired', draw + panel('а') + draw + panel('б') + figureCaption, true],
+		[
+			'reversed',
+			draw + panel('б') + draw + panel('а') + figureCaption,
+			false,
+		],
+		['no-caption', draw + panel('а') + draw + panel('б'), false],
+	] as const) {
+		const fixture = writeXmlFixture(
+			`figure-panels-${name}`,
+			`<w:document ${namespaces}><w:body>${body}</w:body></w:document>`,
+			`<w:styles ${namespaces}><w:style w:type="paragraph" w:styleId="FigurePanelLabel"><w:name w:val="Figure Panel Label"/></w:style><w:style w:type="paragraph" w:styleId="FigureCaption"><w:name w:val="Figure Caption"/></w:style></w:styles>`,
+		);
+		assert.equal(
+			getCheck(fixture, 'Figure Caption Adjacency').passed,
+			expected,
+			name,
+		);
+	}
+
 	const wpNamespace =
 		'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
 	const imageWidthOkFixture = writeXmlFixture(

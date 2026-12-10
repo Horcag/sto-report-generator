@@ -26,6 +26,17 @@ export const ELEMENT_STYLES: NonNullable<IStylesOptions['paragraphStyles']> = [
 		},
 	},
 	{
+		id: 'FigurePanelLabel',
+		name: 'Figure Panel Label',
+		basedOn: 'Normal',
+		paragraph: {
+			alignment: AlignmentType.CENTER,
+			indent: { firstLine: 0 },
+			keepNext: true,
+			keepLines: true,
+		},
+	},
+	{
 		id: 'Figure',
 		name: '+Рисунок по центру',
 		basedOn: 'Normal',

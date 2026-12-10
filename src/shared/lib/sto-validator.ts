@@ -25,11 +25,11 @@ import {
 	isParagraphXml,
 	isTableXml,
 	isVisibleParagraph,
-	paragraphHasDrawing,
 	paragraphHasStyle,
 	stripDrawingContainers,
 } from './sto-validator/body-xml';
 import { hasBoldOrdinaryBodyText } from './sto-validator/bold-formatting';
+import { countImagesWithoutFollowingCaption } from './sto-validator/figure-caption-adjacency';
 import {
 	countEmptyTableCells,
 	countReferatKeywordsWithWrongIndent,
@@ -223,22 +223,6 @@ function findPreviousVisibleParagraph(
 	return null;
 }
 
-function findNextVisibleParagraph(
-	elements: readonly string[],
-	index: number,
-): string | null {
-	for (let current = index + 1; current < elements.length; current++) {
-		const elementXml = elements[current];
-		if (!isParagraphXml(elementXml)) {
-			return null;
-		}
-		if (isVisibleParagraph(elementXml)) {
-			return elementXml;
-		}
-	}
-	return null;
-}
-
 function countTablesWithoutAdjacentCaption(
 	docXml: string,
 	stylesXml: string,
@@ -256,33 +240,6 @@ function countTablesWithoutAdjacentCaption(
 			!previous ||
 			!paragraphHasStyle(previous, stylesXml, 'TableCaption') ||
 			!/^(?:Таблица|Продолжение таблицы)\s+/i.test(previousText)
-		) {
-			count++;
-		}
-	}
-
-	return count;
-}
-
-function countImagesWithoutFollowingCaption(
-	docXml: string,
-	stylesXml: string,
-): number {
-	const elements = getReportBodyElements(docXml);
-	let count = 0;
-
-	for (let index = 0; index < elements.length; index++) {
-		const elementXml = elements[index];
-		if (!isParagraphXml(elementXml) || !paragraphHasDrawing(elementXml)) {
-			continue;
-		}
-
-		const next = findNextVisibleParagraph(elements, index);
-		const nextText = next ? extractWordText(next).trim() : '';
-		if (
-			!next ||
-			!paragraphHasStyle(next, stylesXml, 'FigureCaption') ||
-			!/^Рисунок\s+/i.test(nextText)
 		) {
 			count++;
 		}

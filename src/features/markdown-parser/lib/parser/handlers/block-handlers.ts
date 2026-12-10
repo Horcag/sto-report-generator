@@ -139,6 +139,16 @@ export async function handleParagraph(
 		if (result.length > 0) return result;
 	}
 
+	const panelLabel = /^\\sto_figure_panel\{([абвгдеж])\}$/u.exec(text.trim());
+	if (panelLabel) {
+		return [
+			new Paragraph({
+				style: 'FigurePanelLabel',
+				children: [new TextRun(`${panelLabel[1]})`)],
+			}),
+		];
+	}
+
 	if (token.tokens?.every(item => item.type === 'image')) {
 		return [
 			new Paragraph({
