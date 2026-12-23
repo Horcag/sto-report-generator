@@ -1,6 +1,6 @@
 # Experimental Wordcraft PDF renderer
 
-<!-- cspell:words PAGEREF STYLEREF -->
+<!-- cspell:words PAGEREF STYLEREF harfrust -->
 
 Wordcraft is an optional local renderer. The TypeScript generator remains the owner of DOCX structure,
 STO styles, bibliography and OMML. Wordcraft does not replace the Markdown parser, XML validator or
@@ -8,8 +8,8 @@ the separate Microsoft Word acceptance command.
 
 ## Runtime contract
 
-- Supported CLI: **0.20.1**, release commit `f2e6403b9cf5284ea13101187aa365842a438f8e`.
-- Install `wordcraft-cli` from its [official release](https://github.com/storytold/wordcraft/releases/tag/v0.20.1).
+- Supported CLI: **0.21.0**, release commit `261c6192c03d90fe6de6ca2ccd4beae37f865159`.
+- Install `wordcraft-cli` from its [official release](https://github.com/storytold/wordcraft/releases/tag/v0.21.0).
   Use `PATH`, `WORDCRAFT_CLI`, or the `--wordcraft` argument. Nothing is downloaded at render time.
 - Run `uv sync` in the generator installation directory. The renderer executes that directory's
   `.venv` Python directly; the helper uses the existing XML/statistics package and never invokes COM.
@@ -23,12 +23,14 @@ the separate Microsoft Word acceptance command.
 - Adapter `--strict-fonts` checks font families; it is distinct from upstream CLI `--strict`
   on `convert` and `render`. The adapter does not claim upstream strict checks for `run` or `script`.
 
-Wordcraft 0.20.1 builds on the `craft-libs` DOCX/RTF pipeline from 0.19.1, adds PDF
-structure tags for tables, links and figures, adds `wordcraft-cli validate`, and aligns
-inline picture heights, line-end kerning, fallback-glyph line height and rotated table
-cell wrapping closer to Word. The adapter still explicitly updates fields and prepares the
-TOC on a copy. See the [0.20.1 audit](../audits/2026-12-05-wordcraft-0201.md) for the
-matched inputs, layout measurements, and remaining differences with Word.
+Wordcraft 0.21.0 updates `craft-libs` (`21804e1e`) and `harfrust` (`0.15`), keeps
+heading numbers in PDF bookmarks, preserves inline picture hyperlinks in PDF output,
+aligns tabs past the right indent, picture-only `atLeast` line spacing, exact row
+heights below 4 pt and section-ending empty paragraphs closer to Word, and tightens
+fallback matching for monospace and missing fonts. The CLI now prints `wrote ...`
+confirmations on `stdout`; the adapter still explicitly updates fields and prepares
+the TOC on a copy. See the [0.21.0 audit](../audits/2026-12-23-wordcraft-0210.md)
+for the matched inputs, layout measurements, and remaining differences with Word.
 
 ## Render sequence
 

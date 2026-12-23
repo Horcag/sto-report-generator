@@ -56,9 +56,9 @@
     "src/app/bibliography-reconciliation.ts": "386e654c6fbf0c3d8e8507c2fb9a2a04a285829671c2a9ddb321521c24b209ac",
     "src/app/builder.ts": "3e04c4616953db931934ee8fc12b6041c6a7e6ba2dc964f0c319bd3b20e74e04",
     "src/app/cli-args.ts": "07c305ad66c3c9ac5b15c22f5857b387fc71d06f3b2bf127580313f4214aac33",
-    "src/app/cli-help.ts": "16ab508fb68a00b0a9b4d3facdae340d0d0b607322afcdaf3e89c9d085d27533",
+    "src/app/cli-help.ts": "65d40c2fa2dee318c6fc0803dd766679a8481aad1a4d0aed719e32e1d30b5c54",
     "src/app/cli-preview.ts": "03c5143db35c836682358c88d9f5fec54de3562596ae7f488e7311d966d9f4a5",
-    "src/app/doctor.ts": "fb3621ceed00c708afe6cff17e68a2a7d4471d5821471270821fafe287f54070",
+    "src/app/doctor.ts": "ad79a312340dd70ded2b621e331d98222d7f6191fecaad3bd30245d00824d357",
     "src/app/figure-command.ts": "c87280b1178e6719702578181663cb5c18e9321dc926378056fa06cbdf27f8b4",
     "src/app/figure-inspector-html.ts": "b96881c0e43f08b0d3767458cb2200611b8907e6b7a16bcbb71ac9500e7c982d",
     "src/app/figure-inspector.ts": "0375d914f063e290aa1b108d8bb8f7f2aba1db56b1f2d4b11705a604f9b5eeee",
@@ -84,7 +84,7 @@
     "src/app/wordcraft-font-files.ts": "7ee3a27bea4d71d004eacbc364f8892207af4f3c321f4d2017c46fc1d40080c1",
     "src/app/wordcraft-fonts.ts": "cb52c6265ee45d603a975008914cae7908d0cb0b68be109810f563be0570e312",
     "src/app/wordcraft-layout.ts": "378f10329d292df97d9ae6048806f0cc2613d0e784665598c942aa83e2339876",
-    "src/app/wordcraft-renderer.ts": "0bfb481a77d3ff05fe08b16c31a5bcb8c974c8c802794dde85c7d9b045d59d4f",
+    "src/app/wordcraft-renderer.ts": "ec40a288d86206d72c3ee368644609e9b13782f9d8c2aa5b8713c8cb681ad552",
     "src/app/wordcraft-statistics.ts": "d8b6a3524b1f90ae163695bde2022acfd4e020e130c9869de37fdb9e3dff2ae9",
     "src/app/wordcraft-tables.ts": "9bebd28c7f49abe36bbfe78615bbf05d80c2339b123dca3866abc7d9c36bd4d8",
     "src/entities/report/index.ts": "aae201a825b0337402b6463fe90727046ed10248da3b9ee1b1aaa370d10aa200",
@@ -274,7 +274,7 @@
       "wordVersion": "16.0",
       "wordBuild": "16.0.20625",
       "pdfImageQuality": "print",
-      "pdfSha256": "f7ac259fb27042d95c9efcba6655fcd6b79e1d17860ec5563078d962386a4922",
+      "pdfSha256": "e08089db0742e0434462cd68e24a8ed4a0a9247cea5a40cf3abeb5645f0521e7",
       "pageCount": 8,
       "pages": [
         {
@@ -320,7 +320,7 @@
       "wordVersion": "16.0",
       "wordBuild": "16.0.20625",
       "pdfImageQuality": "print",
-      "pdfSha256": "0f398fec1395dcd092b529cb1e8910dc5a366d0fb40f47f79c5722a030601db9",
+      "pdfSha256": "81030d93b2a1f64907ae3dbfe40e8d34a83f52a00ad6f7e25a17774bd974fd13",
       "pageCount": 5,
       "pages": [
         {
@@ -371,7 +371,7 @@
       "wordVersion": "16.0",
       "wordBuild": "16.0.20625",
       "pdfImageQuality": "print",
-      "pdfSha256": "f621927aa649cda688018666ff649919623c20dcabdac1fe351ea18ab9c8661a",
+      "pdfSha256": "c539bd3d3b9a46ff0414cff69d6538423c9506f8371e292c3dbcc5c64ae5067f",
       "pageCount": 4,
       "pages": [
         {
@@ -401,7 +401,7 @@
       "wordVersion": "16.0",
       "wordBuild": "16.0.20625",
       "pdfImageQuality": "print",
-      "pdfSha256": "495fc7f899906fd8b55d8eb1218591dcd641f5bc2ecd2615512963c4462e258f",
+      "pdfSha256": "e86af7e2357600dafd008da596575a4c829087965d56d7926762a405dc167895",
       "pageCount": 2,
       "pages": [
         {
@@ -423,7 +423,7 @@
       "wordVersion": "16.0",
       "wordBuild": "16.0.20625",
       "pdfImageQuality": "print",
-      "pdfSha256": "22ebc4bcb74b0779a5c24bae242f58c0d7488232e6256198a391c57ce07e3fb6",
+      "pdfSha256": "349d5ef209535f013c519a8f4e74e878e30bcadbe16356d622b6e46007fb5b92",
       "pageCount": 11,
       "pages": [
         {
