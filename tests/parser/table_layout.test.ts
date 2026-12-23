@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { Document, Packer } from 'docx';
 import { Tokens } from 'marked';
@@ -9,7 +10,12 @@ import { computeTableColumnWidths } from '@/features/markdown-parser/lib/parser/
 import { STO_NUMBERING, STO_STYLES } from '@/shared/config';
 import { readDocxEntry } from '@/shared/lib/docx';
 
-const tempRoot = path.join(process.cwd(), '.agent-work', 'table-layout-tests');
+const tempRoot = fs.mkdtempSync(
+	path.join(os.tmpdir(), 'sto-table-layout-tests-'),
+);
+process.once('exit', () =>
+	fs.rmSync(tempRoot, { recursive: true, force: true }),
+);
 
 async function packAndReadXml(
 	children: Awaited<ReturnType<typeof parseMarkdownToDocx>>,

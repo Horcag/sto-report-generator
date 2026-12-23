@@ -13,55 +13,60 @@ export function toPowerShellPath(absolutePath: string): string {
 	return conversion.stdout.trim();
 }
 
+function psLiteral(value: string): string {
+	return `'${value.replaceAll("'", "''")}'`;
+}
+
 export function testPowerShellHashFallback(): void {
 	const executable = 'powershell.exe';
-	const availability = spawnSync(executable, [
-		'-NoProfile',
-		'-Command',
-		'exit 0',
-	]);
-	if (availability.error) return;
-
 	const fixturePath = path.resolve('package.json');
 	const scriptPath = path.resolve('scripts', 'word_acceptance.ps1');
+	const exportTestPath = path.resolve(
+		'tests/workflow/word_pdf_export_test.ps1',
+	);
 	const expected = createHash('sha256')
 		.update(readFileSync(fixturePath))
 		.digest('hex');
-	const calculate = (forceFallback: boolean): string => {
-		const args = [
-			'-NoProfile',
-			'-ExecutionPolicy',
-			'Bypass',
-			'-File',
-			toPowerShellPath(scriptPath),
-			'-HashOnlyPath',
-			toPowerShellPath(fixturePath),
-		];
-		if (forceFallback) args.push('-ForceHashFallback');
-		const result = spawnSync(executable, args, { encoding: 'utf8' });
-		assert.equal(result.status, 0, result.stderr);
-		return result.stdout.trim();
-	};
-
-	assert.equal(calculate(false), expected);
-	assert.equal(calculate(true), expected);
-	const dispatch = spawnSync(
+	const scriptWin = toPowerShellPath(scriptPath);
+	const fixtureWin = toPowerShellPath(fixturePath);
+	const exportTestWin = toPowerShellPath(exportTestPath);
+	const command = [
+		"$ErrorActionPreference = 'Stop'",
+		`$h1 = (& ${psLiteral(scriptWin)} -HashOnlyPath ${psLiteral(fixtureWin)} | Out-String).Trim()`,
+		`$h2 = (& ${psLiteral(scriptWin)} -HashOnlyPath ${psLiteral(fixtureWin)} -ForceHashFallback | Out-String).Trim()`,
+		`$e = (& ${psLiteral(exportTestWin)} | Out-String).Trim()`,
+		'Write-Output ([pscustomobject]@{ h1 = $h1; h2 = $h2; export = $e } | ConvertTo-Json -Compress)',
+	].join('; ');
+	const result = spawnSync(
 		executable,
 		[
 			'-NoProfile',
+			'-NonInteractive',
 			'-ExecutionPolicy',
 			'Bypass',
-			'-File',
-			toPowerShellPath(
-				path.resolve('tests/workflow/word_pdf_export_test.ps1'),
-			),
+			'-Command',
+			command,
 		],
-		{ encoding: 'utf8', timeout: 30_000 },
+		{ encoding: 'utf8', timeout: 60_000 },
 	);
+	if (
+		result.error &&
+		(result.error as NodeJS.ErrnoException).code === 'ENOENT'
+	) {
+		return;
+	}
+	assert.equal(result.error, undefined);
 	assert.equal(
-		dispatch.status,
+		result.status,
 		0,
-		dispatch.stderr || dispatch.error?.message || 'PDF dispatch failed',
+		result.stderr || result.stdout || 'PowerShell hash/export batch failed',
 	);
-	assert.match(dispatch.stdout, /Typed PDF dispatch test passed/);
+	const parsed = JSON.parse(result.stdout.trim()) as {
+		h1: string;
+		h2: string;
+		export: string;
+	};
+	assert.equal(parsed.h1, expected);
+	assert.equal(parsed.h2, expected);
+	assert.match(parsed.export, /Typed PDF dispatch test passed/);
 }

@@ -5,17 +5,14 @@ import path from 'node:path';
 import { resolveReportConfig } from '@/shared/lib/report-config';
 import { runSourcePreflight } from '@/shared/lib/source-preflight';
 
+import { createTempDir } from '../helpers/temp_dir';
 import { runBibliographyRegressionTests } from './bibliography_regression_tests';
 import { runHeadingSourceTests } from './heading_source_tests';
 import { runRawMathSourceTests, runRawMathTests } from './raw_math_tests';
 import { runSemanticSourceTests } from './semantic_source_tests';
 import { runStructureReferenceTests } from './structure_reference_tests';
 
-const tempRoot = path.join(
-	process.cwd(),
-	'.agent-work',
-	'source-preflight-tests',
-);
+const tempRoot = createTempDir('sto-source-preflight-tests-');
 
 runRawMathTests();
 

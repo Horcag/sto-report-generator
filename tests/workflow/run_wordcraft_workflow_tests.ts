@@ -7,6 +7,8 @@ import path from 'node:path';
 import { generateReport } from '@/app/report-workflow';
 import { resolveReportConfig } from '@/shared/lib/report-config';
 
+import { runCliInProcess } from '../helpers/run_cli';
+
 const directory = fs.mkdtempSync(
 	path.join(os.tmpdir(), 'sto-wordcraft-workflow-'),
 );
@@ -15,15 +17,20 @@ const tsx = require.resolve('tsx/cli');
 const cliTimeout = 90_000;
 let cases = 0;
 
-function cli(args: string[]) {
+function cliSubprocess(args: string[], envOverrides?: NodeJS.ProcessEnv) {
 	const result = spawnSync(process.execPath, [tsx, 'src/index.ts', ...args], {
 		cwd: process.cwd(),
 		encoding: 'utf8',
 		shell: false,
 		timeout: cliTimeout,
+		...(envOverrides ? { env: { ...process.env, ...envOverrides } } : {}),
 	});
 	if (result.error) throw result.error;
 	return result;
+}
+
+async function cli(args: string[]) {
+	return runCliInProcess(args);
 }
 
 async function main(): Promise<void> {
@@ -97,7 +104,7 @@ async function main(): Promise<void> {
 		);
 		cases++;
 
-		const generate = cli([
+		const generate = await cli([
 			'generate',
 			report,
 			'--renderer',
@@ -107,7 +114,7 @@ async function main(): Promise<void> {
 		]);
 		assert.notEqual(generate.status, 0);
 		assert.match(generate.stderr, /Wordcraft.*failed/);
-		const audit = cli([
+		const audit = await cli([
 			'audit',
 			report,
 			'--renderer',
@@ -120,7 +127,7 @@ async function main(): Promise<void> {
 		cases++;
 
 		const input = path.join(report, 'build/example.docx');
-		const preview = cli([
+		const preview = await cli([
 			'preview',
 			input,
 			'--renderer',
@@ -130,9 +137,14 @@ async function main(): Promise<void> {
 		]);
 		assert.notEqual(preview.status, 0);
 		assert.match(preview.stderr, /Wordcraft.*failed/);
-		const badPreview = cli(['preview', input, '--renderer', 'portable']);
+		const badPreview = await cli([
+			'preview',
+			input,
+			'--renderer',
+			'portable',
+		]);
 		assert.match(badPreview.stderr, /Preview renderers/);
-		const conflictingPreview = cli([
+		const conflictingPreview = await cli([
 			'preview',
 			input,
 			'--renderer',
@@ -143,12 +155,12 @@ async function main(): Promise<void> {
 		assert.match(conflictingPreview.stderr, /--soffice requires/);
 		cases++;
 
-		const help = cli(['help']);
+		const help = cliSubprocess(['help']);
 		assert.equal(help.status, 0, help.stderr);
 		assert.match(help.stdout, /portable\|word\|wordcraft/);
 		assert.match(help.stdout, /--wordcraft/);
 		assert.match(help.stdout, /wordcraft-cli 0\.21\.0/);
-		const conflict = cli([
+		const conflict = await cli([
 			'generate',
 			report,
 			'--renderer',
@@ -156,20 +168,9 @@ async function main(): Promise<void> {
 			'--post-build',
 		]);
 		assert.match(conflict.stderr, /legacy Word COM renderer path/);
-		const doctor = spawnSync(
-			process.execPath,
-			[tsx, 'src/index.ts', 'doctor'],
-			{
-				encoding: 'utf8',
-				shell: false,
-				timeout: cliTimeout,
-				env: {
-					...process.env,
-					WORDCRAFT_CLI: 'sto-missing-wordcraft-cli',
-				},
-			},
-		);
-		if (doctor.error) throw doctor.error;
+		const doctor = cliSubprocess(['doctor'], {
+			WORDCRAFT_CLI: 'sto-missing-wordcraft-cli',
+		});
 		assert.match(doctor.stdout, /Wordcraft renderer: unavailable/);
 		assert.match(doctor.stdout, /requires wordcraft-cli 0\.21\.0/);
 		assert.match(doctor.stdout, /ENOENT/);

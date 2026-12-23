@@ -10,21 +10,37 @@ import { scaffoldReport } from '@/app/report-scaffold';
 import { validateDocxFile } from '@/app/report-workflow';
 import { readDocxEntry } from '@/shared/lib/docx';
 
+import { runCliInProcess } from '../helpers/run_cli';
+
 const tsxCliPath = require.resolve('tsx/cli');
 
-function generate(reportDir: string, outputPath: string, validate = false) {
+function generateArgs(
+	reportDir: string,
+	outputPath: string,
+	validate = false,
+): string[] {
+	return [
+		'generate',
+		reportDir,
+		'--output',
+		outputPath,
+		'--renderer',
+		'portable',
+		...(validate ? ['--validate'] : []),
+	];
+}
+
+function generateSubprocess(
+	reportDir: string,
+	outputPath: string,
+	validate = false,
+) {
 	return spawnSync(
 		process.execPath,
 		[
 			tsxCliPath,
 			'src/index.ts',
-			'generate',
-			reportDir,
-			'--output',
-			outputPath,
-			'--renderer',
-			'portable',
-			...(validate ? ['--validate'] : []),
+			...generateArgs(reportDir, outputPath, validate),
 		],
 		{
 			cwd: process.cwd(),
@@ -35,6 +51,14 @@ function generate(reportDir: string, outputPath: string, validate = false) {
 			maxBuffer: 1024 * 1024,
 		},
 	);
+}
+
+async function generate(
+	reportDir: string,
+	outputPath: string,
+	validate = false,
+) {
+	return runCliInProcess(generateArgs(reportDir, outputPath, validate));
 }
 
 function documentFrom(xml: string): Document {
@@ -65,7 +89,7 @@ function setFormulaPunctuation(table: Element, punctuation: string): void {
 	text.textContent = text.textContent!.replace(/,$/u, punctuation);
 }
 
-function main(): void {
+async function main(): Promise<void> {
 	const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sto-formula-cli-'));
 	try {
 		const reportDir = path.join(tempRoot, 'report');
@@ -115,8 +139,7 @@ function main(): void {
 		for (const [name, formula, explanation, diagnostic] of invalidCases) {
 			writeFormula(formula, explanation);
 			const newOutput = path.join(tempRoot, name, 'new.docx');
-			const rejected = generate(reportDir, newOutput);
-			assert.equal(rejected.error, undefined);
+			const rejected = await generate(reportDir, newOutput);
 			assert.notEqual(
 				rejected.status,
 				0,
@@ -131,8 +154,7 @@ function main(): void {
 			const existingOutput = path.join(tempRoot, `${name}.docx`);
 			const sentinel = Buffer.from(`existing output: ${name}\n`);
 			fs.writeFileSync(existingOutput, sentinel);
-			const preserved = generate(reportDir, existingOutput);
-			assert.equal(preserved.error, undefined);
+			const preserved = await generate(reportDir, existingOutput);
 			assert.notEqual(preserved.status, 0);
 			assert.match(preserved.stderr, diagnostic);
 			assert.deepEqual(
@@ -147,7 +169,7 @@ function main(): void {
 			'# Ход работы\n\nЗначение задано формулой @eq:sample:\n\n$$ x = 1, (@eq:sample) $$\n\nгде $x$ – переменная.\n',
 		);
 		const output = path.join(tempRoot, 'valid.docx');
-		const positive = generate(reportDir, output, true);
+		const positive = generateSubprocess(reportDir, output, true);
 		assert.equal(positive.error, undefined);
 		assert.equal(positive.status, 0, positive.stderr || positive.stdout);
 		assert.match(positive.stdout, /DOCX validation passed/u);
@@ -274,8 +296,7 @@ function main(): void {
 			'# Ход работы\n\nЗначение задано формулой @eq:multiline:\n\n$$\nx = 1,\n(@eq:multiline)\n$$\n\nгде $x$ – переменная `code`.\n',
 		);
 		const multilineOutput = path.join(tempRoot, 'multiline.docx');
-		const multiline = generate(reportDir, multilineOutput, true);
-		assert.equal(multiline.error, undefined);
+		const multiline = await generate(reportDir, multilineOutput, true);
 		assert.equal(multiline.status, 0, multiline.stderr || multiline.stdout);
 		assert.match(multiline.stdout, /DOCX validation passed/u);
 		const multilineXml = readDocxEntry(
@@ -301,4 +322,7 @@ function main(): void {
 	}
 }
 
-main();
+main().catch(error => {
+	console.error(error);
+	process.exitCode = 1;
+});

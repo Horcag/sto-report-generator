@@ -14,6 +14,8 @@ import {
 	validateExtractedReferences,
 } from '@/app/bibliography-reconciliation';
 
+import { runCliInProcess } from '../helpers/run_cli';
+
 const paper: BibliographyLookupEntry = {
 	key: 'paper',
 	type: 'article',
@@ -337,60 +339,79 @@ assert.ok(
 	}).some(query => query.includes('Statistics office official website')),
 );
 
-const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sto-bib-reconcile-'));
-try {
-	fs.writeFileSync(
-		path.join(root, '00_metadata.md'),
-		'---\nbibliography: references.bib\n---\n',
-	);
-	fs.writeFileSync(path.join(root, '03_intro.md'), 'A source [@paper].\n');
-	fs.writeFileSync(
-		path.join(root, 'references.bib'),
-		'@article{paper,author={Smith, Jane},title={Distinctive study of synthetic rivers},journal={Synthetic Journal},year={2020},pages={1--5},doi={10.1234/rivers},langid={english}}',
-	);
-	assert.equal('reconciliation' in auditBibliography(root), false);
-	assert.equal(
-		auditBibliography(root, false, [strings[0]]).reconciliation?.passed,
-		true,
-	);
-	const input = path.join(root, 'extracted.json');
-	const cli = (...args: string[]) =>
-		spawnSync(
-			process.execPath,
-			[
-				require.resolve('tsx/cli'),
-				'src/index.ts',
-				'bibliography',
-				root,
-				...args,
-			],
-			{ encoding: 'utf8' },
+async function main(): Promise<void> {
+	const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sto-bib-reconcile-'));
+	try {
+		fs.writeFileSync(
+			path.join(root, '00_metadata.md'),
+			'---\nbibliography: references.bib\n---\n',
 		);
-	fs.writeFileSync(input, JSON.stringify([strings[0]]));
-	const success = cli('--extracted', input, '--json');
-	assert.equal(success.status, 0, success.stderr);
-	assert.equal(JSON.parse(success.stdout).reconciliation.passed, true);
-	fs.writeFileSync(input, JSON.stringify(['Unmatched external reference']));
-	const failure = cli('--extracted', input, '--json');
-	assert.equal(failure.status, 1);
-	assert.equal(
-		JSON.parse(failure.stdout).passed,
-		true,
-		'Source audit remains separate from reconciliation',
-	);
-	assert.equal(
-		JSON.parse(failure.stdout).reconciliation.references[0].status,
-		'unmatched',
-	);
-	assert.ok(cli('--extracted', input).stdout.includes('requires review'));
-	fs.writeFileSync(input, JSON.stringify({ references: [] }));
-	assert.equal(cli('--extracted', input).status, 1);
-	assert.match(cli('--extracted').stderr, /requires a path/);
-	fs.writeFileSync(input, '{invalid');
-	assert.equal(cli('--extracted', input).status, 1);
-	console.log(
-		'PASS bibliography reconciliation: matching, merged/split, ambiguous identifiers, title homonyms, order, input validation, type-aware lookup and CLI integration.',
-	);
-} finally {
-	fs.rmSync(root, { recursive: true, force: true });
+		fs.writeFileSync(
+			path.join(root, '03_intro.md'),
+			'A source [@paper].\n',
+		);
+		fs.writeFileSync(
+			path.join(root, 'references.bib'),
+			'@article{paper,author={Smith, Jane},title={Distinctive study of synthetic rivers},journal={Synthetic Journal},year={2020},pages={1--5},doi={10.1234/rivers},langid={english}}',
+		);
+		assert.equal('reconciliation' in auditBibliography(root), false);
+		assert.equal(
+			auditBibliography(root, false, [strings[0]]).reconciliation?.passed,
+			true,
+		);
+		const input = path.join(root, 'extracted.json');
+		const cliSubprocess = (...args: string[]) =>
+			spawnSync(
+				process.execPath,
+				[
+					require.resolve('tsx/cli'),
+					'src/index.ts',
+					'bibliography',
+					root,
+					...args,
+				],
+				{ encoding: 'utf8' },
+			);
+		const cli = (...args: string[]) =>
+			runCliInProcess(['bibliography', root, ...args]);
+		fs.writeFileSync(input, JSON.stringify([strings[0]]));
+		const success = cliSubprocess('--extracted', input, '--json');
+		assert.equal(success.status, 0, success.stderr);
+		assert.equal(JSON.parse(success.stdout).reconciliation.passed, true);
+		fs.writeFileSync(
+			input,
+			JSON.stringify(['Unmatched external reference']),
+		);
+		const failure = await cli('--extracted', input, '--json');
+		assert.equal(failure.status, 1);
+		assert.equal(
+			JSON.parse(failure.stdout).passed,
+			true,
+			'Source audit remains separate from reconciliation',
+		);
+		assert.equal(
+			JSON.parse(failure.stdout).reconciliation.references[0].status,
+			'unmatched',
+		);
+		assert.ok(
+			(await cli('--extracted', input)).stdout.includes(
+				'requires review',
+			),
+		);
+		fs.writeFileSync(input, JSON.stringify({ references: [] }));
+		assert.equal((await cli('--extracted', input)).status, 1);
+		assert.match((await cli('--extracted')).stderr, /requires a path/);
+		fs.writeFileSync(input, '{invalid');
+		assert.equal((await cli('--extracted', input)).status, 1);
+		console.log(
+			'PASS bibliography reconciliation: matching, merged/split, ambiguous identifiers, title homonyms, order, input validation, type-aware lookup and CLI integration.',
+		);
+	} finally {
+		fs.rmSync(root, { recursive: true, force: true });
+	}
 }
+
+main().catch(error => {
+	console.error(error);
+	process.exitCode = 1;
+});

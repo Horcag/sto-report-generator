@@ -13,7 +13,7 @@
     "example/images/dummy.svg": "bafeb4ccc7ef2795f2c2161dc6c9245494c500c9d8a2568c5eb10e12d2c63aa5",
     "example/references.bib": "887bc69b8d5c37b0d918803d822547320438978da00141e81ff7592b9d83b610",
     "package-lock.json": "8649d0641d3d44866c5dec2ffcd77ac4419bc0ea7fe09573c36b7d51361771ab",
-    "package.json": "d33a7063856aa1c2bbb98a856ab3c410dd0dc8253c7c7ec3d29a871520c3928f",
+    "package.json": "f28cd87192a618cc7be64ae761bf2393ad2a0eae62dec4bff8075a5a5d90208a",
     "pyproject.toml": "0eb1993c9e5c7883827776f4ba3efd6765a1dc9aff33111d691cc30ad8474655",
     "scripts/post_build.py": "ebc753b075107cdcb81b20eb44065fc5941543a7fd6796e22f7373fce5c6ef33",
     "scripts/quality/check_formula_pdf.py": "204775f0b316056cfe680fb5d61a35ce65b988b9fdcd4b71a0bd490b753fdfd6",
@@ -58,6 +58,7 @@
     "src/app/cli-args.ts": "07c305ad66c3c9ac5b15c22f5857b387fc71d06f3b2bf127580313f4214aac33",
     "src/app/cli-help.ts": "65d40c2fa2dee318c6fc0803dd766679a8481aad1a4d0aed719e32e1d30b5c54",
     "src/app/cli-preview.ts": "03c5143db35c836682358c88d9f5fec54de3562596ae7f488e7311d966d9f4a5",
+    "src/app/cli.ts": "166983d992f6c452e73850f592c4318043a68c2c141b54092a274d76d082b8d7",
     "src/app/doctor.ts": "ad79a312340dd70ded2b621e331d98222d7f6191fecaad3bd30245d00824d357",
     "src/app/figure-command.ts": "c87280b1178e6719702578181663cb5c18e9321dc926378056fa06cbdf27f8b4",
     "src/app/figure-inspector-html.ts": "b96881c0e43f08b0d3767458cb2200611b8907e6b7a16bcbb71ac9500e7c982d",
@@ -112,7 +113,7 @@
     "src/features/markdown-parser/lib/utils/bib-format-utils.ts": "bee58f0539f9403db0a9437a51e00fd9906fb27a2ac7394b5f077748db458161",
     "src/features/markdown-parser/lib/utils/bib-formatter.ts": "a857de8d451e71d36cd57ada8539741135ba87136552471dc52159020c880e04",
     "src/features/markdown-parser/lib/utils/extensions.ts": "75d74bb0d3fd4b0fa96e818990f020722d018b03f3eb516f3bf103de7d171f61",
-    "src/index.ts": "38ebf2d50f8cd0af08d783e6ec98f2c4268a59049b7042b2388278bcd2678566",
+    "src/index.ts": "e92e3f3dc63d64ee3ea009011b5d8132e725d5c63dd4abe4f74df82bfb6ce714",
     "src/shared/config/index.ts": "a8a397f676bc70bd2e56d7e476c7aa963590cd7948c0aaa79e474a1349306e44",
     "src/shared/config/report-workflow.ts": "f6d6e09e3e68fdaf8f11b45ba723ebff1a290f8618d84e69b45b7771b9cbd009",
     "src/shared/config/samara-template-2022-styles.json": "e4518c8a8120c99ff09838948d3f6f311c39e0b3ac0cc1e5624054d01c185900",
@@ -274,7 +275,7 @@
       "wordVersion": "16.0",
       "wordBuild": "16.0.20625",
       "pdfImageQuality": "print",
-      "pdfSha256": "e08089db0742e0434462cd68e24a8ed4a0a9247cea5a40cf3abeb5645f0521e7",
+      "pdfSha256": "c8ee2c26cad4d0bf3de7460b2bf678dc9ffc4d5bfcd88157855d10f170f9e977",
       "pageCount": 8,
       "pages": [
         {
@@ -320,7 +321,7 @@
       "wordVersion": "16.0",
       "wordBuild": "16.0.20625",
       "pdfImageQuality": "print",
-      "pdfSha256": "81030d93b2a1f64907ae3dbfe40e8d34a83f52a00ad6f7e25a17774bd974fd13",
+      "pdfSha256": "8089a4ffbd1db4ee57b9fb89f8ce288c55b1805cfa22f2c6a66c0088a724b25c",
       "pageCount": 5,
       "pages": [
         {
@@ -371,7 +372,7 @@
       "wordVersion": "16.0",
       "wordBuild": "16.0.20625",
       "pdfImageQuality": "print",
-      "pdfSha256": "c539bd3d3b9a46ff0414cff69d6538423c9506f8371e292c3dbcc5c64ae5067f",
+      "pdfSha256": "577b94313897727b5de6e93de52483c4afa920ad162a3c6d6dee0faf8e371759",
       "pageCount": 4,
       "pages": [
         {
@@ -401,7 +402,7 @@
       "wordVersion": "16.0",
       "wordBuild": "16.0.20625",
       "pdfImageQuality": "print",
-      "pdfSha256": "e86af7e2357600dafd008da596575a4c829087965d56d7926762a405dc167895",
+      "pdfSha256": "fd66fb6f94a554fe535717fb8f8dab23005ddfb52604db338f8a83bf7f36e02b",
       "pageCount": 2,
       "pages": [
         {
@@ -423,7 +424,7 @@
       "wordVersion": "16.0",
       "wordBuild": "16.0.20625",
       "pdfImageQuality": "print",
-      "pdfSha256": "349d5ef209535f013c519a8f4e74e878e30bcadbe16356d622b6e46007fb5b92",
+      "pdfSha256": "220b15aabfd477adf98f4bf167973ebb3676396b451db3acc2993cdcb5b1c7d4",
       "pageCount": 11,
       "pages": [
         {

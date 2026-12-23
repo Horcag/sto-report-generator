@@ -55,7 +55,7 @@ class PrePushExecutionTests(unittest.TestCase):
                 [sys.executable, "scripts/quality/check_line_endings.py"],
                 ["npm", "ci"],
                 ["uv", "sync", "--frozen", "--group", "dev"],
-                ["npm", "run", "quality"],
+                ["npm", "run", "quality:fast"],
             ],
         )
 

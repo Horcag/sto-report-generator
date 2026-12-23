@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import AdmZip from 'adm-zip';
 import { Document, Packer, Paragraph, Table, TableCell, TableRow } from 'docx';
@@ -7,7 +8,12 @@ import { Document, Packer, Paragraph, Table, TableCell, TableRow } from 'docx';
 import { buildReport } from '@/app/builder';
 import { insertDocxBodyBeforeText, readDocxEntry } from '@/shared/lib/docx';
 
-const tempRoot = path.join(process.cwd(), '.agent-work', 'front-matter-test');
+const tempRoot = fs.mkdtempSync(
+	path.join(os.tmpdir(), 'sto-front-matter-test-'),
+);
+process.once('exit', () =>
+	fs.rmSync(tempRoot, { recursive: true, force: true }),
+);
 const tempReportMd = path.join(tempRoot, 'report.md');
 const tempTargetDocx = path.join(tempRoot, 'report.docx');
 const tempFrontMatterDocx = path.join(tempRoot, 'assignment.docx');

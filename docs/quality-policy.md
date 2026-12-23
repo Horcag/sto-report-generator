@@ -28,13 +28,13 @@ This is a manually requested release/acceptance signal, not a push or pull-reque
 
 ## Pull-request gate
 
-`npm run ci:check` is the portable gate used on Linux, Windows, and macOS. It checks formatting, ESLint, TypeScript, FSD boundaries, policy tests, coverage, the package contents, file sizes, local Markdown links, spelling, and the npm audit. Python formatting, Ruff, MyPy, and Python tests run immediately afterwards.
+`npm run ci:check` is the portable gate used on Linux, Windows, and macOS. It checks formatting, ESLint, TypeScript, FSD boundaries, policy tests, coverage, package contents (with `--content-only`, because `run_portability_tests.ts` already audits the portable example inside the test suite), file sizes, local Markdown links, spelling, the npm audit, and gallery freshness. Python formatting, Ruff, MyPy, and Python tests run immediately afterwards.
 
 JavaScript coverage is measured against committed line, function, and branch thresholds. A narrowly scoped Windows line threshold records c8's platform-specific instrumentation result without weakening Linux or macOS. Threshold changes must be reviewed as policy changes; ordinary feature work should add tests instead of lowering them.
 
 The file-size policy blocks new source files above 500 lines and prevents known oversized files from growing. Run `npm run check:file-size -- --update-baseline` only when an oversized file was reduced or removed and the updated baseline is intentionally part of the change.
 
-The pre-push hook runs the complete gate from an exported snapshot of the prepared Git index. Unstaged work is neither tested nor modified, so a passing hook means the exact content about to be pushed passed the gate.
+The pre-push hook runs `npm run quality:fast` from an exported snapshot of the prepared Git index: the same static, policy, parallel test, package-content, link, spelling, security, gallery, and Python checks, without `c8` V8 coverage overhead. Full `c8` coverage remains enforced by `npm run ci:check` and GitHub Actions CI. Unstaged work is neither tested nor modified, so a passing hook means the exact content about to be pushed passed the gate.
 
 GitHub Actions syntax is checked separately with pinned actionlint. `.github/actionlint.yaml` declares the intentional `word` label used by the self-hosted acceptance runner; it contains no ignored diagnostics.
 

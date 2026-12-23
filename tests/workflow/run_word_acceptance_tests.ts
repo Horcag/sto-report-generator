@@ -1,12 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import {
-	mkdirSync,
-	mkdtempSync,
-	readFileSync,
-	rmSync,
-	writeFileSync,
-} from 'node:fs';
+import { readFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 import {
@@ -18,165 +13,26 @@ import {
 } from '@/app/word-acceptance';
 import { getStoStylePresetDisplayNames } from '@/shared/config';
 
-import {
-	testPowerShellHashFallback,
-	toPowerShellPath,
-} from './word_acceptance_hash_test';
+import { testPowerShellHashFallback } from './word_acceptance_hash_test';
+import { testPowerShellLicenseStatusParsing } from './word_license_batch_test';
 
 function fakeHostPath(absolutePath: string): string {
 	return `WIN:${absolutePath}`;
 }
 function testTablePaginationPowerShell(): void {
-	const probe = spawnSync('pwsh', ['-NoProfile', '-Command', 'exit 0']);
-	if (probe.error) return;
 	const result = spawnSync('pwsh', [
 		'-NoProfile',
+		'-NonInteractive',
 		'-File',
 		path.resolve('tests', 'workflow', 'word_table_pagination_test.ps1'),
 	]);
-	assert.equal(result.status, 0, String(result.stderr || result.stdout));
-}
-function testPowerShellLicenseStatusParsing(): void {
-	const executable = 'powershell.exe';
-	const availability = spawnSync(executable, [
-		'-NoProfile',
-		'-Command',
-		'exit 0',
-	]);
-	if (availability.error) return;
-	mkdirSync(path.resolve('.agent-work'), { recursive: true });
-	const temporaryDirectory = mkdtempSync(
-		path.resolve('.agent-work', 'word-license-test-'),
-	);
-	const statusPath = path.join(temporaryDirectory, 'status.txt');
-	const vnextStatusPath = path.join(temporaryDirectory, 'vnext-status.txt');
-	const scriptPath = path.resolve('scripts', 'check_word_license.ps1');
-	const run = (status: string, vnextStatus?: string) => {
-		writeFileSync(statusPath, status, 'utf8');
-		if (vnextStatus !== undefined) {
-			writeFileSync(vnextStatusPath, vnextStatus, 'utf8');
-		}
-		const args = [
-			'-NoProfile',
-			'-ExecutionPolicy',
-			'Bypass',
-			'-File',
-			toPowerShellPath(scriptPath),
-			'-StatusTextPath',
-			toPowerShellPath(statusPath),
-		];
-		if (vnextStatus !== undefined) {
-			args.push(
-				'-VNextStatusTextPath',
-				toPowerShellPath(vnextStatusPath),
-			);
-		}
-		return spawnSync(executable, args, { encoding: 'utf8' });
-	};
-	const legacyVNextStatus = `
-========== Mode per ProductReleaseId ==========
-o365proplusretail = Legacy
-========== vNext licenses found ==========
-No licenses found.
-`;
-	try {
-		const licensed = run(
-			`
----------------------------------------
-LICENSE NAME: Office 16, Office16O365ProPlusR_Subscription1 edition
-LICENSE STATUS:  ---NOTIFICATIONS---
-ERROR CODE: 0xC004F009
----------------------------------------
-LICENSE NAME: Office 16, Office16O365ProPlusR_Subscription2 edition
-LICENSE STATUS:  ---LICENSED---
-`,
-			legacyVNextStatus,
-		);
-		assert.equal(licensed.status, 0, licensed.stderr);
-		assert.match(licensed.stdout, /LICENSED/);
-
-		const unlicensed = run(
-			`
-LICENSE NAME: Office 16, Office16O365ProPlusR_Subscription2 edition
-LICENSE STATUS:  ---NOTIFICATIONS---
-ERROR CODE: 0xC004F009
-`,
-			legacyVNextStatus,
-		);
-		assert.notEqual(unlicensed.status, 0);
-		assert.match(
-			`${unlicensed.stdout}\n${unlicensed.stderr}`,
-			/activated legacy Office license.*NOTIFICATIONS.*0xC004F009/s,
-		);
-
-		const vnextLicensed = run(
-			`LICENSE NAME: Office 16, Office16O365ProPlusR_Subscription2 edition
-LICENSE STATUS:  ---NOTIFICATIONS---
-ERROR CODE: 0xC004F009`,
-			`o365proplusretail = vNext
-{
-    "Version": "1.0",
-    "Type": "User",
-    "Product": "O365ProPlusRetail",
-    "LicenseState": "Licensed"
-}`,
-		);
-		assert.equal(vnextLicensed.status, 0, vnextLicensed.stderr);
-		assert.match(vnextLicensed.stdout, /LICENSED \(vNext\/device\)/);
-
-		const vnextUnlicensed = run(
-			`LICENSE NAME: Office 16, Office16O365ProPlusR_Subscription2 edition
-LICENSE STATUS:  ---LICENSED---`,
-			`o365proplusretail = vNext
-{
-    "Version": "1.0",
-    "Type": "User",
-    "Product": "O365ProPlusRetail",
-    "LicenseState": "RFM"
-}`,
-		);
-		assert.notEqual(vnextUnlicensed.status, 0);
-		assert.match(
-			`${vnextUnlicensed.stdout}\n${vnextUnlicensed.stderr}`,
-			/Current vNext status: RFM/,
-		);
-
-		const staleVnextLicense = run(
-			`LICENSE NAME: Office 16, Office16O365ProPlusR_Subscription2 edition
-LICENSE STATUS:  ---NOTIFICATIONS---
-ERROR CODE: 0xC004F009`,
-			`o365proplusretail = Legacy
-{
-    "Version": "1.0",
-    "Type": "User",
-    "Product": "O365ProPlusRetail",
-    "LicenseState": "Licensed"
-}`,
-		);
-		assert.notEqual(staleVnextLicense.status, 0);
-		assert.match(
-			`${staleVnextLicense.stdout}\n${staleVnextLicense.stderr}`,
-			/activated legacy Office license.*NOTIFICATIONS.*0xC004F009/s,
-		);
-
-		for (const licenseName of [
-			'Office 16, Office16O365BusinessR_Subscription1 edition',
-			'Office 21, Office21Standard2021VL_KMS_Client edition',
-			'Office 21, Office21Word2021VL_KMS_Client edition',
-		]) {
-			const supportedLegacyEdition = run(
-				`LICENSE NAME: ${licenseName}\nLICENSE STATUS:  ---LICENSED---`,
-				'office21standard2021volume = Legacy',
-			);
-			assert.equal(
-				supportedLegacyEdition.status,
-				0,
-				supportedLegacyEdition.stderr,
-			);
-		}
-	} finally {
-		rmSync(temporaryDirectory, { recursive: true, force: true });
+	if (
+		result.error &&
+		(result.error as NodeJS.ErrnoException).code === 'ENOENT'
+	) {
+		return;
 	}
+	assert.equal(result.status, 0, String(result.stderr || result.stdout));
 }
 
 function testPowerShellUsesShortWordStagingPaths(): void {
@@ -305,9 +161,8 @@ function main(): void {
 		'report.docx',
 	);
 	const requestJsonPath = path.join(
-		process.cwd(),
-		'.agent-work',
-		'word-acceptance-test',
+		os.tmpdir(),
+		'sto-word-acceptance-test',
 		'request.json',
 	);
 	const plan = createWordAcceptancePlan(

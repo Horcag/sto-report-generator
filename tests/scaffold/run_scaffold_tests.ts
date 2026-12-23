@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 import { scaffoldReport } from '@/app/report-scaffold';
@@ -10,9 +11,9 @@ import {
 } from '@/app/report-scaffold-readme';
 import { runSourcePreflight } from '@/shared/lib/source-preflight';
 
-const tempRoot = path.join(process.cwd(), '.agent-work', 'scaffold-tests');
-fs.rmSync(tempRoot, { recursive: true, force: true });
-fs.mkdirSync(tempRoot, { recursive: true });
+import { withoutCoverageEnv } from '../helpers/run_cli';
+
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sto-scaffold-tests-'));
 process.once('exit', () =>
 	fs.rmSync(tempRoot, { recursive: true, force: true }),
 );
@@ -111,7 +112,7 @@ function verifyReadme(
 			cwd: runnerDir,
 			encoding: 'utf8',
 			env: {
-				...process.env,
+				...withoutCoverageEnv(),
 				npm_config_offline: 'true',
 				npm_config_yes: 'false',
 			},

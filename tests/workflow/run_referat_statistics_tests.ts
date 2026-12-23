@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 import { buildReport } from '@/app/builder';
@@ -9,31 +10,34 @@ import { readDocxEntry } from '@/shared/lib/docx';
 import { assertReferatPageCountText } from './check_accepted_referat';
 import { toPowerShellPath } from './word_acceptance_hash_test';
 
-const tempDir = path.resolve('.agent-work/referat-statistics-test');
+const tempDir = fs.mkdtempSync(
+	path.join(os.tmpdir(), 'sto-referat-statistics-'),
+);
+process.once('exit', () =>
+	fs.rmSync(tempDir, { recursive: true, force: true }),
+);
 
 function testFinalPageStatistics(): void {
+	const file = path.resolve(
+		'tests/workflow/word_referat_statistics_test.ps1',
+	);
 	for (const executable of ['pwsh', 'powershell.exe']) {
-		const probe = spawnSync(
-			executable,
-			['-NoProfile', '-Command', 'exit 0'],
-			{
-				timeout: 5000,
-				windowsHide: true,
-			},
-		);
-		if (probe.error || probe.status !== 0) continue;
-		const file = path.resolve(
-			'tests/workflow/word_referat_statistics_test.ps1',
-		);
 		const result = spawnSync(
 			executable,
 			[
 				'-NoProfile',
+				'-NonInteractive',
 				'-File',
 				executable === 'powershell.exe' ? toPowerShellPath(file) : file,
 			],
 			{ encoding: 'utf8', timeout: 30000, windowsHide: true },
 		);
+		if (
+			result.error &&
+			(result.error as NodeJS.ErrnoException).code === 'ENOENT'
+		) {
+			continue;
+		}
 		assert.equal(result.error, undefined);
 		assert.equal(result.status, 0, result.stderr || result.stdout);
 		assert.match(result.stdout, /tests passed: 8 cases/);
