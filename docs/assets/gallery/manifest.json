@@ -12,7 +12,7 @@
     "example/images/dummy.png": "b3a35a79691d416ad6c2e01b2a0a5403d667f75d4cdd5773b4d3e3503d91c776",
     "example/images/dummy.svg": "bafeb4ccc7ef2795f2c2161dc6c9245494c500c9d8a2568c5eb10e12d2c63aa5",
     "example/references.bib": "887bc69b8d5c37b0d918803d822547320438978da00141e81ff7592b9d83b610",
-    "package-lock.json": "443d75669b5daeed7ede372f886d3277043cb1369a2b5b6b7d6eb53266ee85bc",
+    "package-lock.json": "8649d0641d3d44866c5dec2ffcd77ac4419bc0ea7fe09573c36b7d51361771ab",
     "package.json": "d33a7063856aa1c2bbb98a856ab3c410dd0dc8253c7c7ec3d29a871520c3928f",
     "pyproject.toml": "0eb1993c9e5c7883827776f4ba3efd6765a1dc9aff33111d691cc30ad8474655",
     "scripts/post_build.py": "ebc753b075107cdcb81b20eb44065fc5941543a7fd6796e22f7373fce5c6ef33",
@@ -274,7 +274,7 @@
       "wordVersion": "16.0",
       "wordBuild": "16.0.20625",
       "pdfImageQuality": "print",
-      "pdfSha256": "95f91fcdcfc75c2b1a99eb13581e9dca9c491a5a28b993ed6b9cf6358b336c8b",
+      "pdfSha256": "2bf6613079df944b037e3cc8f93261f3a81525d856bd9917c633370baf017f87",
       "pageCount": 8,
       "pages": [
         {
@@ -320,7 +320,7 @@
       "wordVersion": "16.0",
       "wordBuild": "16.0.20625",
       "pdfImageQuality": "print",
-      "pdfSha256": "715cc51993bb8ce5cd6038d882e9d67901181fd95eed9e526a035a9d811a3c16",
+      "pdfSha256": "0d229765366f230eb6e98ba6233de1e0b7837142c6d2b2316e97331b7fcf91f5",
       "pageCount": 5,
       "pages": [
         {
@@ -371,7 +371,7 @@
       "wordVersion": "16.0",
       "wordBuild": "16.0.20625",
       "pdfImageQuality": "print",
-      "pdfSha256": "3e8f756a2e1345ca4ecc61136e3e14a3930cd098c2c3bc22c89e1863b18c11af",
+      "pdfSha256": "ddb01ce6997705641dfc95c00201e4e67c1304b68377a7a6ec574343321995f1",
       "pageCount": 4,
       "pages": [
         {
@@ -401,7 +401,7 @@
       "wordVersion": "16.0",
       "wordBuild": "16.0.20625",
       "pdfImageQuality": "print",
-      "pdfSha256": "52eb1a13d2c0f5eefe54c42f1127f3006cecc16de8538c9e39e8154cbb76a4b9",
+      "pdfSha256": "4b16d0ec7fdf015248f599b0fa5c4be6fbc45dc3582084ae98522c19fb86d9b2",
       "pageCount": 2,
       "pages": [
         {
@@ -423,7 +423,7 @@
       "wordVersion": "16.0",
       "wordBuild": "16.0.20625",
       "pdfImageQuality": "print",
-      "pdfSha256": "c93c0b519f0ee1c9a0f6c3c6569b61339cb0136f253dfcf4457207149c0f59da",
+      "pdfSha256": "8d1115424fcb5558e0a6ae352160c0be09bf8c5efa8816dde4321a0b29931a65",
       "pageCount": 11,
       "pages": [
         {
