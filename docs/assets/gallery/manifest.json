@@ -262,7 +262,7 @@
     "tests/fixtures/formulas/fences.md": "21cf57a0444ddfcc789d76c31fa4c8d23c5c1585ae813d8d76391528206508c6",
     "tests/fixtures/formulas/layout.md": "afe6ebdd3261e7e10e07008c073448e25e265d7c88baaea507cf1e3b130fa9fa",
     "tests/fixtures/wordcraft/matrix-controls.md": "2353f04b1d4556bda47819990017c4ceb7a46f8284d81b3834c424f64bc3cbda",
-    "uv.lock": "c57352d8b26a1d9372032912b80e5de3ab996a902b85566fe32796d62c9f828d"
+    "uv.lock": "e3cadf9e34cec80e6648ebe3700a77b36147df0bdef23ad25f66a0b6aa080f7c"
   },
   "documents": [
     {
@@ -274,7 +274,7 @@
       "wordVersion": "16.0",
       "wordBuild": "16.0.20625",
       "pdfImageQuality": "print",
-      "pdfSha256": "f67e8041265abf3b519c20b60f682a0bea6b2cd71ddfba224a2dd45ec32d2746",
+      "pdfSha256": "95f91fcdcfc75c2b1a99eb13581e9dca9c491a5a28b993ed6b9cf6358b336c8b",
       "pageCount": 8,
       "pages": [
         {
@@ -320,7 +320,7 @@
       "wordVersion": "16.0",
       "wordBuild": "16.0.20625",
       "pdfImageQuality": "print",
-      "pdfSha256": "6c600737c62e2deb980941c0051c25d02f7225db900214eda99d193a0f6ee908",
+      "pdfSha256": "715cc51993bb8ce5cd6038d882e9d67901181fd95eed9e526a035a9d811a3c16",
       "pageCount": 5,
       "pages": [
         {
@@ -371,7 +371,7 @@
       "wordVersion": "16.0",
       "wordBuild": "16.0.20625",
       "pdfImageQuality": "print",
-      "pdfSha256": "742eee5677c236bde066c391256374f6bca864a1369d2ff4ab0db4e6d8973524",
+      "pdfSha256": "3e8f756a2e1345ca4ecc61136e3e14a3930cd098c2c3bc22c89e1863b18c11af",
       "pageCount": 4,
       "pages": [
         {
@@ -401,7 +401,7 @@
       "wordVersion": "16.0",
       "wordBuild": "16.0.20625",
       "pdfImageQuality": "print",
-      "pdfSha256": "7b718e1214c79c535e786b82d1032626c8b6a9ed5267fda30f957886fe21c9a9",
+      "pdfSha256": "52eb1a13d2c0f5eefe54c42f1127f3006cecc16de8538c9e39e8154cbb76a4b9",
       "pageCount": 2,
       "pages": [
         {
@@ -423,7 +423,7 @@
       "wordVersion": "16.0",
       "wordBuild": "16.0.20625",
       "pdfImageQuality": "print",
-      "pdfSha256": "15ba1ef8730bce8ce67bc8a0c8f0f8b1c6874468e0c7b7ddcae18ee970f39172",
+      "pdfSha256": "c93c0b519f0ee1c9a0f6c3c6569b61339cb0136f253dfcf4457207149c0f59da",
       "pageCount": 11,
       "pages": [
         {
