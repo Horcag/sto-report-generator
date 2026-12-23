@@ -1,8 +1,17 @@
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const tsxCliPath = require.resolve('tsx/cli');
+const tsxDistDir = path.dirname(require.resolve('tsx/cli'));
+const tsxNodeArgs = [
+	'--require',
+	path.join(tsxDistDir, 'preflight.cjs'),
+	'--import',
+	pathToFileURL(path.join(tsxDistDir, 'loader.mjs')).href,
+];
 
-const tests = [
+const tests: string[][] = [
 	['tests/generator/strict_sto_test.ts'],
 	['tests/generator/strict_sto_xml_test.ts'],
 	['tests/workflow/strict_preset_config_test.ts'],
@@ -93,20 +102,143 @@ const tests = [
 	['tests/quality/lcov_gate.test.ts'],
 ];
 
-for (const args of tests) {
-	console.log(`\n> node ${tsxCliPath} ${args.join(' ')}`);
-	const result = spawnSync(process.execPath, [tsxCliPath, ...args], {
-		cwd: process.cwd(),
-		stdio: 'inherit',
-		shell: false,
-	});
+// Dispatch known heavier suites first to reduce tail latency in worker pool.
+const PRIORITY_TESTS = new Set([
+	'tests/workflow/run_word_acceptance_tests.ts',
+	'tests/scaffold/run_scaffold_tests.ts',
+	'tests/validator/run_validator_tests.ts',
+	'tests/workflow/run_wordcraft_layout_tests.ts',
+	'tests/workflow/run_wordcraft_renderer_tests.ts',
+	'tests/workflow/strict_preset_config_test.ts',
+	'tests/workflow/word_pdf_quality_config_test.ts',
+	'tests/workflow/formula_punctuation_generate_test.ts',
+	'tests/workflow/run_wordcraft_workflow_tests.ts',
+	'tests/workflow/run_portability_tests.ts',
+	'tests/bibliography/bib-reconciliation.test.ts',
+	'tests/bibliography/bib-evidence.test.ts',
+	'tests/shared/run_math_converter_tests.ts',
+	'tests/generator/strict_sto_test.ts',
+	'tests/parser/formula_layout.test.ts',
+	'tests/workflow/run_word_acceptance_launcher_tests.ts',
+	'tests/workflow/run_referat_statistics_tests.ts',
+	'tests/workflow/word_acceptance_figures_test.ts',
+]);
 
-	if (result.error) {
-		throw result.error;
-	}
-	if (result.status !== 0) {
-		process.exit(result.status ?? 1);
-	}
+interface TestResult {
+	index: number;
+	args: string[];
+	status: number;
+	durationMs: number;
+	stdout: string;
+	stderr: string;
+	error?: Error;
 }
 
-console.log('\nAll tests passed.');
+function resolveConcurrency(): number {
+	const raw = process.env.STO_TEST_CONCURRENCY;
+	if (raw !== undefined && raw.trim() !== '') {
+		const parsed = Number(raw);
+		if (!Number.isInteger(parsed) || parsed < 1) {
+			throw new Error(
+				`STO_TEST_CONCURRENCY must be a positive integer, got "${raw}".`,
+			);
+		}
+		return parsed;
+	}
+	return Math.min(4, Math.max(1, os.cpus().length));
+}
+
+function runTest(index: number, args: string[]): Promise<TestResult> {
+	return new Promise(resolve => {
+		const startedAt = performance.now();
+		const stdoutChunks: Buffer[] = [];
+		const stderrChunks: Buffer[] = [];
+		const child = spawn(process.execPath, [...tsxNodeArgs, ...args], {
+			cwd: process.cwd(),
+			stdio: ['ignore', 'pipe', 'pipe'],
+			shell: false,
+		});
+		child.stdout.on('data', (chunk: Buffer) => stdoutChunks.push(chunk));
+		child.stderr.on('data', (chunk: Buffer) => stderrChunks.push(chunk));
+		let settled = false;
+		const finish = (status: number, error?: Error) => {
+			if (settled) return;
+			settled = true;
+			resolve({
+				index,
+				args,
+				status,
+				durationMs: performance.now() - startedAt,
+				stdout: Buffer.concat(stdoutChunks).toString('utf8'),
+				stderr: Buffer.concat(stderrChunks).toString('utf8'),
+				error,
+			});
+		};
+		child.on('error', error => finish(1, error));
+		child.on('close', code => finish(code ?? 1));
+	});
+}
+
+async function main(): Promise<void> {
+	const concurrency = resolveConcurrency();
+	const startedAt = performance.now();
+	const orderedIndices = tests
+		.map((_, index) => index)
+		.sort((left, right) => {
+			const leftPriority = PRIORITY_TESTS.has(tests[left][0]) ? 0 : 1;
+			const rightPriority = PRIORITY_TESTS.has(tests[right][0]) ? 0 : 1;
+			return leftPriority - rightPriority || left - right;
+		});
+
+	console.log(
+		`Running ${tests.length} test files (concurrency=${concurrency}).`,
+	);
+	const results = new Array<TestResult>(tests.length);
+	let cursor = 0;
+
+	async function worker(): Promise<void> {
+		while (cursor < orderedIndices.length) {
+			const index = orderedIndices[cursor++];
+			const args = tests[index];
+			const result = await runTest(index, args);
+			results[index] = result;
+			const label = `${result.status === 0 ? 'PASS' : 'FAIL'} (${(result.durationMs / 1000).toFixed(2)}s) ${args.join(' ')}`;
+			const lines = [`\n> ${label}`];
+			if (result.stdout.trim()) lines.push(result.stdout.trimEnd());
+			if (result.stderr.trim()) lines.push(result.stderr.trimEnd());
+			if (result.error)
+				lines.push(result.error.stack ?? result.error.message);
+			process.stdout.write(`${lines.join('\n')}\n`);
+		}
+	}
+
+	await Promise.all(
+		Array.from({ length: Math.min(concurrency, tests.length) }, () =>
+			worker(),
+		),
+	);
+
+	const failed = results.filter(result => result.status !== 0);
+	const totalSeconds = ((performance.now() - startedAt) / 1000).toFixed(2);
+	if (failed.length > 0) {
+		console.error(
+			`\n${failed.length} of ${tests.length} test files failed (${totalSeconds}s):`,
+		);
+		for (const result of failed) {
+			console.error(
+				`  - ${result.args.join(' ')} (exit ${result.status})`,
+			);
+		}
+		process.exitCode = 1;
+		return;
+	}
+
+	console.log(
+		`\nAll tests passed (${tests.length} files in ${totalSeconds}s, concurrency=${concurrency}).`,
+	);
+}
+
+main().catch(error => {
+	console.error(error);
+	process.exitCode = 1;
+});

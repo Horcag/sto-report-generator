@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import AdmZip from 'adm-zip';
 
@@ -7,7 +8,10 @@ import { buildReport } from '@/app/builder';
 import { scaffoldReport } from '@/app/report-scaffold';
 import { readDocxEntry } from '@/shared/lib/docx';
 
-const tempRoot = path.join(process.cwd(), '.agent-work', 'title-page-test');
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sto-title-page-test-'));
+process.once('exit', () =>
+	fs.rmSync(tempRoot, { recursive: true, force: true }),
+);
 const tempMd = path.join(tempRoot, 'title_page.md');
 const tempDocx = path.join(tempRoot, 'title_page.docx');
 

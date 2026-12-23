@@ -2,6 +2,8 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
+import { withoutCoverageEnv } from '../helpers/run_cli';
+
 interface PackedFile {
 	path: string;
 }
@@ -59,6 +61,7 @@ function runPackDryRun(): PackResult[] {
 			cwd: process.cwd(),
 			encoding: 'utf8',
 			shell: false,
+			env: withoutCoverageEnv(),
 		},
 	);
 
@@ -77,6 +80,30 @@ function runPackDryRun(): PackResult[] {
 		throw new Error(
 			`npm pack --dry-run --json returned invalid JSON: ${(error as Error).message}`,
 			{ cause: error },
+		);
+	}
+}
+
+function runPackedBinarySmokeCheck(): void {
+	const result = spawnSync(
+		process.execPath,
+		[path.resolve('bin', 'sto-report-generator.cjs'), 'help'],
+		{
+			cwd: process.cwd(),
+			encoding: 'utf8',
+			shell: false,
+			env: withoutCoverageEnv(),
+		},
+	);
+	if (result.error) {
+		throw result.error;
+	}
+	if (
+		result.status !== 0 ||
+		!result.stdout.includes('STO Report Generator')
+	) {
+		throw new Error(
+			`packed binary smoke check exited with ${result.status}:\n${result.stdout}\n${result.stderr}`,
 		);
 	}
 }
@@ -170,7 +197,10 @@ const generatedExampleDocx = path.join(
 const hadGeneratedExampleDocx = existsSync(generatedExampleDocx);
 
 try {
-	if (!process.argv.includes('--content-only')) runPortableExampleAudit();
+	if (!process.argv.includes('--content-only')) {
+		runPortableExampleAudit();
+		runPackedBinarySmokeCheck();
+	}
 
 	const packResults = runPackDryRun();
 	const packedFiles = packResults.flatMap(result => result.files ?? []);

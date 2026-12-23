@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 import { unpackDocx } from '@/shared/lib/docx';
@@ -8,7 +9,10 @@ import { validateSTO } from '@/shared/lib/sto-validator';
 import { runSyntheticValidatorTests } from './synthetic_validator_tests';
 
 const brokenDir = path.join(__dirname, '..', 'fixtures', 'validator', 'broken');
-const tempRoot = path.join(process.cwd(), '.agent-work', 'validator-tests');
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sto-validator-tests-'));
+process.once('exit', () =>
+	fs.rmSync(tempRoot, { recursive: true, force: true }),
+);
 
 function normalizeOutput(output: string): string[] {
 	return output

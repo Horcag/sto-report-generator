@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 import { runSourcePreflight } from '@/shared/lib/source-preflight';
 
-const tempRoot = path.join(
-	process.cwd(),
-	'.agent-work',
-	'source-preflight-masking-tests',
+const tempRoot = fs.mkdtempSync(
+	path.join(os.tmpdir(), 'sto-source-preflight-masking-'),
+);
+process.once('exit', () =>
+	fs.rmSync(tempRoot, { recursive: true, force: true }),
 );
 
 function writeReport(name: string, files: Record<string, string>): string {

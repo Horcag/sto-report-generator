@@ -86,7 +86,7 @@ def main() -> int:
                 cwd=snapshot,
                 env=snapshot_env,
             )
-            run([command("npm"), "run", "quality"], cwd=snapshot, env=snapshot_env)
+            run([command("npm"), "run", "quality:fast"], cwd=snapshot, env=snapshot_env)
         else:
             # Formatting/YAML tools are already installed for normal local hooks.
             # The checked files and checker implementation come from the snapshot.

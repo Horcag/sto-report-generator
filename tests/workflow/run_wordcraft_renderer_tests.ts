@@ -75,10 +75,10 @@ try {
 		/Wordcraft.*failed/,
 	);
 	if (process.platform !== 'win32') {
+		const fakeCliScript = path.join(directory, 'wordcraft-cli.cjs');
 		fs.writeFileSync(
-			fakeCli,
-			`#!/usr/bin/env node
-const fs = require('node:fs');
+			fakeCliScript,
+			`const fs = require('node:fs');
 const AdmZip = require(${JSON.stringify(require.resolve('adm-zip'))});
 let args = process.argv.slice(2);
 if (args.includes('--script')) {
@@ -119,6 +119,13 @@ else if (args[0] === 'run') {
 } else if (args[0] === 'convert') {
  if (mode !== 'missing-pdf') fs.writeFileSync(args[2], mode === 'invalid-pdf' ? 'not a PDF' : '%PDF-1.4\\nfixture');
 } else process.exit(6);
+`,
+		);
+		fs.writeFileSync(
+			fakeCli,
+			`#!/bin/sh
+export NODE_V8_COVERAGE=""
+exec ${JSON.stringify(process.execPath)} ${JSON.stringify(fakeCliScript)} "$@"
 `,
 		);
 		fs.chmodSync(fakeCli, 0o755);

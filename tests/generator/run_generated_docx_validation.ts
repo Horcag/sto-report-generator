@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { JSDOM } from 'jsdom';
 
@@ -12,7 +13,10 @@ import {
 import { readDocxEntry, unpackDocx } from '@/shared/lib/docx';
 import { validateSTO } from '@/shared/lib/sto-validator';
 
-const tempRoot = path.join(process.cwd(), '.agent-work', 'generated-docx');
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sto-generated-docx-'));
+process.once('exit', () =>
+	fs.rmSync(tempRoot, { recursive: true, force: true }),
+);
 const outputDocx = path.join(tempRoot, 'example.docx');
 const genericPresetDocx = path.join(tempRoot, 'example-generic-preset.docx');
 const unpackedDir = path.join(tempRoot, 'unpacked');

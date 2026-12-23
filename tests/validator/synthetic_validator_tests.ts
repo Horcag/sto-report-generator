@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import AdmZip from 'adm-zip';
 
@@ -234,12 +235,12 @@ export function runSyntheticValidatorTests(
 			)
 			.replace('<w:spacing w:after="120"/>', '<w:spacing w:after="0"/>'),
 	);
-	const archiveDir = path.join(
-		process.cwd(),
-		'.agent-work',
-		'validator-ppr-docx',
+	const archiveDir = fs.mkdtempSync(
+		path.join(os.tmpdir(), 'sto-validator-ppr-docx-'),
 	);
-	fs.mkdirSync(archiveDir, { recursive: true });
+	process.once('exit', () =>
+		fs.rmSync(archiveDir, { recursive: true, force: true }),
+	);
 	const baseArchive = new AdmZip();
 	baseArchive.addFile(
 		'[Content_Types].xml',

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { Document, Packer } from 'docx';
 
@@ -15,7 +16,10 @@ import { runSectionTemplateParserTests } from './section_template_parser_tests';
 import { runSemanticParserTests } from './semantic_parser_tests';
 import { runTableParserTests } from './table_parser_tests';
 
-const tempRoot = path.join(process.cwd(), '.agent-work', 'parser-tests');
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sto-parser-tests-'));
+process.once('exit', () =>
+	fs.rmSync(tempRoot, { recursive: true, force: true }),
+);
 
 async function expectRejects(
 	markdown: string,

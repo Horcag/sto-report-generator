@@ -17,6 +17,8 @@ import {
 } from '@/app/wordcraft-layout';
 import { createWordcraftPdf } from '@/app/wordcraft-renderer';
 
+import { withoutCoverageEnv } from '../helpers/run_cli';
+
 const WORD = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const directory = fs.mkdtempSync(
 	path.join(os.tmpdir(), 'sto-wordcraft-layout-'),
@@ -62,31 +64,70 @@ function installEngine(): void {
 		String.raw`#!/usr/bin/env node
 const fs = require('node:fs');
 const AdmZip = require(${JSON.stringify(require.resolve('adm-zip'))});
-const { JSDOM } = require(${JSON.stringify(require.resolve('jsdom'))});
 const args = process.argv.slice(2);
 const mode = process.env.WORDCRAFT_LAYOUT_TEST_MODE || 'ok';
-const WORD = ${JSON.stringify(WORD)};
 const emit = (command, value) => console.log(command + ': ' + JSON.stringify(value));
-const read = filename => new JSDOM(new AdmZip(filename).readAsText('word/document.xml'), {contentType: 'text/xml'}).window.document;
-const children = (node, name) => Array.from(node.children).filter(child => child.localName === name);
+function parseBlocks(xml) {
+ const bodyMatch = xml.match(/<w:body\b[^>]*>([\s\S]*?)<\/w:body>/);
+ if (!bodyMatch) throw new Error('missing w:body');
+ const body = bodyMatch[1];
+ const blocks = [];
+ let cursor = 0;
+ while (cursor < body.length) {
+  const next = body.slice(cursor).match(/<(?:w:)?(p|tbl|sectPr)(?=[\s/>])/);
+  if (!next) break;
+  const tag = next[1];
+  const start = cursor + next.index;
+  const openTagEnd = body.indexOf('>', start);
+  if (tag === 'sectPr') break;
+  if (body[openTagEnd - 1] === '/') {
+   blocks.push({ kind: tag, xml: body.slice(start, openTagEnd + 1) });
+   cursor = openTagEnd + 1;
+   continue;
+  }
+  const tokenRe = new RegExp('<\\/?(?:w:)?' + tag + '(?=[\\s/>])', 'g');
+  tokenRe.lastIndex = openTagEnd + 1;
+  let depth = 1;
+  let end = body.length;
+  let token;
+  while ((token = tokenRe.exec(body))) {
+   if (token[0].startsWith('</')) {
+    depth--;
+    if (depth === 0) {
+     end = body.indexOf('>', token.index) + 1;
+     break;
+    }
+   } else {
+    const closeIdx = body.indexOf('>', token.index);
+    if (body[closeIdx - 1] !== '/') depth++;
+   }
+  }
+  blocks.push({ kind: tag, xml: body.slice(start, end) });
+  cursor = end;
+ }
+ return blocks;
+}
+function rowCount(tableXml) {
+ return (tableXml.match(/<(?:w:)?tr(?=[\s/>])/g) || []).length;
+}
 function positions(filename) {
- const doc = read(filename);
- const blocks = Array.from(doc.getElementsByTagNameNS(WORD, 'body')[0].children).filter(node => node.localName !== 'sectPr');
- const tables = blocks.filter(node => node.localName === 'tbl');
- const counts = tables.map(table => children(table, 'tr').length);
+ const xml = new AdmZip(filename).readAsText('word/document.xml');
+ const blocks = parseBlocks(xml);
+ const tables = blocks.filter(block => block.kind === 'tbl');
+ const counts = tables.map(table => rowCount(table.xml));
  const tableOffset = table => counts.slice(0, tables.indexOf(table)).reduce((sum, count) => sum + Math.ceil(count / 3), 0);
- const moved = blocks[0].getElementsByTagNameNS(WORD, 'pageBreakBefore').length > 0;
+ const moved = /<(?:w:)?pageBreakBefore(?=[\s/>])/.test(blocks[0].xml);
  const orphan = mode === 'orphan' && !moved;
  const count = Math.max(1, counts.reduce((sum, value) => sum + Math.ceil(value / 3), 0) + (orphan ? 1 : 0));
  return { blocks, counts, pages: Array.from({length: count}, () => ({number: 700})), page(pos) {
   const block = blocks[pos.path[0]];
   if (!block) throw new Error('bad probe block');
-  if (block.localName === 'p') {
+  if (block.kind === 'p') {
    const next = blocks[pos.path[0] + 1];
-   if (!next || next.localName !== 'tbl') throw new Error('caption not next to table');
+   if (!next || next.kind !== 'tbl') throw new Error('caption not next to table');
    return tableOffset(next);
   }
-  if (!children(block, 'tr')[pos.path[1]]) throw new Error('stale row probe');
+  if (pos.path[1] < 0 || pos.path[1] >= rowCount(block.xml)) throw new Error('stale row probe');
   return tableOffset(block) + Math.floor(pos.path[1] / 3) + (orphan ? 1 : 0);
  }};
 }
@@ -127,6 +168,7 @@ function invoke(args: string[]): string {
 	const result = spawnSync(process.execPath, [engine, ...args], {
 		encoding: 'utf8',
 		timeout: 20_000,
+		env: withoutCoverageEnv(),
 	});
 	assert.equal(result.error, undefined);
 	assert.equal(result.status, 0, result.stderr);
@@ -320,7 +362,10 @@ try {
 					options?: SpawnSyncOptions,
 				) =>
 					executable === engine
-						? rawSpawn(process.execPath, [engine, ...args], options)
+						? rawSpawn(process.execPath, [engine, ...args], {
+								...options,
+								env: withoutCoverageEnv(options?.env),
+							})
 						: rawSpawn(executable, args, options),
 			);
 			syncBuiltinESMExports();

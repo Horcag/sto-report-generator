@@ -52,10 +52,10 @@ The hook uses the same classifier. It exports the actual pushed commit into a
 removed-after-use snapshot, so unrelated staged or working-tree edits cannot change
 what was tested. Documentation uses installed formatting tools without a fresh
 dependency install or the code suite. Code and protected branch/release pushes retain
-LF validation of the exported commit, fresh dependency installation, and `npm run quality`. If push revisions are absent,
-the prepared index is checked with the full gate. Local protected-branch pushes
+LF validation of the exported commit, fresh dependency installation, and `npm run quality:fast` (all checks plus parallel `npm test`, without `c8` coverage; full `c8` coverage stays in `npm run ci:check` and CI). If push revisions are absent,
+the prepared index is checked with the fast full gate. Local protected-branch pushes
 remain conservative: pre-commit does not provide the GitHub creation/deletion/force
 flags needed to prove the event contract above.
 
-The package-content-only mode is `npm run check:pack -- --content-only`.
+The package-content-only mode is `npm run check:pack -- --content-only` (used by `ci:check` and `ci:check:fast` because `run_portability_tests.ts` already audits the portable example).
 The normal `check:pack` command still builds and audits the portable example.

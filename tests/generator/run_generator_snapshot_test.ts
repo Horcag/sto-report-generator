@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 import { buildReport } from '@/app/builder';
@@ -7,7 +8,10 @@ import { readDocxEntry } from '@/shared/lib/docx';
 
 const projectRoot = path.join(__dirname, '..', '..');
 const sampleDir = path.join(projectRoot, 'example');
-const tempRoot = path.join(projectRoot, '.agent-work', 'snapshot-test');
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sto-snapshot-test-'));
+process.once('exit', () =>
+	fs.rmSync(tempRoot, { recursive: true, force: true }),
+);
 const tempOutput = path.join(tempRoot, 'temp_output.docx');
 const snapshotFile = path.join(
 	__dirname,

@@ -5,23 +5,17 @@ import path from 'node:path';
 import { toPowerShellPath } from './word_acceptance_hash_test';
 
 const script = path.resolve('tests/workflow/word_builtin_styles_test.ps1');
-const native = process.platform === 'win32' ? 'powershell.exe' : 'pwsh';
-const probe = spawnSync(native, ['-NoProfile', '-Command', 'exit 0'], {
-	timeout: 30_000,
-});
-const executable = probe.error ? 'powershell.exe' : native;
-const available = probe.error
-	? spawnSync(executable, ['-NoProfile', '-Command', 'exit 0'], {
-			timeout: 30_000,
-		})
-	: probe;
-if (available.error) {
-	console.log('SKIP built-in style AST mocks: PowerShell unavailable.');
-} else {
+const candidates =
+	process.platform === 'win32'
+		? ['powershell.exe']
+		: ['pwsh', 'powershell.exe'];
+let ran = false;
+for (const executable of candidates) {
 	const result = spawnSync(
 		executable,
 		[
 			'-NoProfile',
+			'-NonInteractive',
 			'-ExecutionPolicy',
 			'Bypass',
 			'-File',
@@ -29,6 +23,12 @@ if (available.error) {
 		],
 		{ encoding: 'utf8', timeout: 30_000 },
 	);
+	if (
+		result.error &&
+		(result.error as NodeJS.ErrnoException).code === 'ENOENT'
+	) {
+		continue;
+	}
 	assert.equal(
 		result.status,
 		0,
@@ -51,4 +51,9 @@ if (available.error) {
 		/Strict Word heading styles: 8 nonbold roles and 8 bold rejection cases passed/,
 	);
 	console.log(result.stdout.trim());
+	ran = true;
+	break;
+}
+if (!ran) {
+	console.log('SKIP built-in style AST mocks: PowerShell unavailable.');
 }

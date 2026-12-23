@@ -10,9 +10,12 @@ import {
 } from '@/app/report-scaffold-readme';
 import { runSourcePreflight } from '@/shared/lib/source-preflight';
 
-const tempRoot = path.join(process.cwd(), '.agent-work', 'scaffold-tests');
-fs.rmSync(tempRoot, { recursive: true, force: true });
-fs.mkdirSync(tempRoot, { recursive: true });
+import { withoutCoverageEnv } from '../helpers/run_cli';
+
+const workRoot = path.join(process.cwd(), '.agent-work');
+fs.mkdirSync(workRoot, { recursive: true });
+// Keep temp report on the checkout drive so Windows README links stay relative.
+const tempRoot = fs.mkdtempSync(path.join(workRoot, 'scaffold-tests-'));
 process.once('exit', () =>
 	fs.rmSync(tempRoot, { recursive: true, force: true }),
 );
@@ -111,7 +114,7 @@ function verifyReadme(
 			cwd: runnerDir,
 			encoding: 'utf8',
 			env: {
-				...process.env,
+				...withoutCoverageEnv(),
 				npm_config_offline: 'true',
 				npm_config_yes: 'false',
 			},

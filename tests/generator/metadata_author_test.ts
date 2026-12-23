@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 import { buildReport } from '@/app/builder';
 import { readDocxEntry } from '@/shared/lib/docx';
 
-const tempRoot = path.join(
-	process.cwd(),
-	'.agent-work',
-	'metadata-author-test',
+const tempRoot = fs.mkdtempSync(
+	path.join(os.tmpdir(), 'sto-metadata-author-test-'),
 );
 
 const baseFrontMatter = [
