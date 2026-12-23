@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { toPowerShellPath } from './word_acceptance_hash_test';
+import { hasExecutable, toPowerShellPath } from './word_acceptance_hash_test';
 
 function psLiteral(value: string): string {
 	return `'${value.replaceAll("'", "''")}'`;
@@ -12,6 +12,7 @@ function psLiteral(value: string): string {
 
 export function testPowerShellLicenseStatusParsing(): void {
 	const executable = 'powershell.exe';
+	if (!hasExecutable(executable)) return;
 	const temporaryDirectory = mkdtempSync(
 		path.join(os.tmpdir(), 'sto-word-license-test-'),
 	);

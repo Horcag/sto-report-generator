@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
 import { scaffoldReport } from '@/app/report-scaffold';
@@ -13,7 +12,10 @@ import { runSourcePreflight } from '@/shared/lib/source-preflight';
 
 import { withoutCoverageEnv } from '../helpers/run_cli';
 
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sto-scaffold-tests-'));
+const workRoot = path.join(process.cwd(), '.agent-work');
+fs.mkdirSync(workRoot, { recursive: true });
+// Keep temp report on the checkout drive so Windows README links stay relative.
+const tempRoot = fs.mkdtempSync(path.join(workRoot, 'scaffold-tests-'));
 process.once('exit', () =>
 	fs.rmSync(tempRoot, { recursive: true, force: true }),
 );

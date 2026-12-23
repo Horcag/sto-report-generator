@@ -1,8 +1,35 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { accessSync, constants, readFileSync } from 'node:fs';
 import path from 'node:path';
+
+export function hasExecutable(name: string): boolean {
+	const extensions =
+		process.platform === 'win32'
+			? (process.env.PATHEXT ?? '.EXE;.CMD;.BAT;.COM')
+					.split(';')
+					.filter(Boolean)
+			: [''];
+	const dirs = (process.env.PATH ?? '').split(path.delimiter).filter(Boolean);
+	for (const dir of dirs) {
+		for (const ext of extensions) {
+			const candidate = path.join(
+				dir,
+				ext && !name.toLowerCase().endsWith(ext.toLowerCase())
+					? `${name}${ext}`
+					: name,
+			);
+			try {
+				accessSync(candidate, constants.X_OK);
+				return true;
+			} catch {
+				// Continue searching PATH.
+			}
+		}
+	}
+	return false;
+}
 
 export function toPowerShellPath(absolutePath: string): string {
 	if (process.platform === 'win32') return absolutePath;
@@ -19,6 +46,7 @@ function psLiteral(value: string): string {
 
 export function testPowerShellHashFallback(): void {
 	const executable = 'powershell.exe';
+	if (!hasExecutable(executable)) return;
 	const fixturePath = path.resolve('package.json');
 	const scriptPath = path.resolve('scripts', 'word_acceptance.ps1');
 	const exportTestPath = path.resolve(
