@@ -4,7 +4,12 @@ from pathlib import Path
 from lxml import etree
 
 from .constants import WORD_NS
-from .docx_package import assert_no_statistic_placeholders, clear_dirty_fields, read_docx_part
+from .docx_package import (
+    assert_no_statistic_placeholders,
+    clear_dirty_fields,
+    read_docx_part,
+    sanitize_docx_metadata,
+)
 from .formula_replacement import replace_formulas_from_markdown
 from .models import PostBuildResult
 from .statistics import get_counts_from_docx
@@ -98,6 +103,7 @@ def post_build(
 
     front_matter_table_changes = normalize_front_matter_table_geometry(absolute_docx_path)
     dirty_fields = clear_dirty_fields(absolute_docx_path)
+    sanitize_docx_metadata(absolute_docx_path)
     pdf_path = word_result.pdf_path
     if front_matter_table_changes:
         pdf_path = export_docx_to_pdf(absolute_docx_path, pdf_output_path)
@@ -114,6 +120,7 @@ def post_build(
             pdf_path,
             pdf_output_path,
         )
+        sanitize_docx_metadata(absolute_docx_path)
     else:
         print(
             "Word post-build: saved DOCX/PDF pages agree; no post-XML layout resync needed.",

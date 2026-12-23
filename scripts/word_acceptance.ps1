@@ -325,6 +325,97 @@ function Set-StagedTocListSeparator([string]$Path, [string]$Separator) {
     } finally { $archive.Dispose() }
 }
 
+function Sanitize-StagedDocxMetadata([string]$Path) {
+    Add-Type -AssemblyName System.IO.Compression
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+    $writerSettings = [System.Xml.XmlWriterSettings]::new()
+    $writerSettings.Encoding = $utf8NoBom
+    $writerSettings.OmitXmlDeclaration = $false
+    $writerSettings.CloseOutput = $false
+    $archive = [System.IO.Compression.ZipFile]::Open($Path, [System.IO.Compression.ZipArchiveMode]::Update)
+    try {
+        $coreEntry = $archive.GetEntry('docProps/core.xml')
+        if ($null -ne $coreEntry) {
+            $xml = New-Object System.Xml.XmlDocument
+            $xml.PreserveWhitespace = $true
+            $xml.XmlResolver = $null
+            $stream = $coreEntry.Open()
+            try { $xml.Load($stream) } finally { $stream.Dispose() }
+            $ns = New-Object System.Xml.XmlNamespaceManager($xml.NameTable)
+            $ns.AddNamespace('cp', 'http://schemas.openxmlformats.org/package/2006/metadata/core-properties')
+            $ns.AddNamespace('dc', 'http://purl.org/dc/elements/1.1/')
+
+            $coreChanged = $false
+            $creatorNode = $xml.SelectSingleNode('//dc:creator', $ns)
+            $cleanAuthor = ''
+            if ($null -ne $creatorNode) {
+                $rawCreator = $creatorNode.InnerText.Trim()
+                if ($rawCreator -and $rawCreator -ine 'Un-named') {
+                    $cleanAuthor = $rawCreator
+                }
+                if ($creatorNode.InnerText -cne $cleanAuthor) {
+                    $creatorNode.InnerText = $cleanAuthor
+                    $coreChanged = $true
+                }
+            }
+
+            # Strip any host Office account name stamped by Word on Save.
+            $lastModNode = $xml.SelectSingleNode('//cp:lastModifiedBy', $ns)
+            if ($null -ne $lastModNode -and $lastModNode.InnerText -cne $cleanAuthor) {
+                $lastModNode.InnerText = $cleanAuthor
+                $coreChanged = $true
+            }
+
+            if ($coreChanged) {
+                $buffer = [System.IO.MemoryStream]::new()
+                try {
+                    $writer = [System.Xml.XmlWriter]::Create($buffer, $writerSettings)
+                    try { $xml.Save($writer) } finally { $writer.Dispose() }
+                    $bytes = $buffer.ToArray()
+                } finally { $buffer.Dispose() }
+                $stream = $coreEntry.Open()
+                try {
+                    $stream.SetLength(0)
+                    $stream.Write($bytes, 0, $bytes.Length)
+                } finally { $stream.Dispose() }
+            }
+        }
+
+        $appEntry = $archive.GetEntry('docProps/app.xml')
+        if ($null -ne $appEntry) {
+            $appXml = New-Object System.Xml.XmlDocument
+            $appXml.PreserveWhitespace = $true
+            $appXml.XmlResolver = $null
+            $appStream = $appEntry.Open()
+            try { $appXml.Load($appStream) } finally { $appStream.Dispose() }
+            $appChanged = $false
+            $epNs = 'http://schemas.openxmlformats.org/officeDocument/2006/extended-properties'
+            foreach ($tagName in @('Company', 'Manager')) {
+                foreach ($node in $appXml.GetElementsByTagName($tagName, $epNs)) {
+                    if ($node.InnerText) {
+                        $node.InnerText = ''
+                        $appChanged = $true
+                    }
+                }
+            }
+            if ($appChanged) {
+                $appBuffer = [System.IO.MemoryStream]::new()
+                try {
+                    $appWriter = [System.Xml.XmlWriter]::Create($appBuffer, $writerSettings)
+                    try { $appXml.Save($appWriter) } finally { $appWriter.Dispose() }
+                    $appBytes = $appBuffer.ToArray()
+                } finally { $appBuffer.Dispose() }
+                $appStream = $appEntry.Open()
+                try {
+                    $appStream.SetLength(0)
+                    $appStream.Write($appBytes, 0, $appBytes.Length)
+                } finally { $appStream.Dispose() }
+            }
+        }
+    } finally { $archive.Dispose() }
+}
+
 function Update-DocumentForAcceptance($Document) {
     Write-Output "Word acceptance stage: update-body-fields."
     foreach ($field in @($Document.Fields)) {
@@ -983,6 +1074,7 @@ try {
     $referatPageTextVerified = Assert-ReferatPageStatistics $document $referatPageStatistics $pageCountBeforeReopen
     Write-Output "Word acceptance: DOCX saved with $pageCountBeforeReopen pages."
     Copy-Item -LiteralPath $stagedInputDocx -Destination $stagedAcceptedDocx
+    Sanitize-StagedDocxMetadata $stagedAcceptedDocx
     Copy-Item -LiteralPath $stagedAcceptedDocx -Destination $request.acceptedDocx
     Assert-OutputFile $request.acceptedDocx "DOCX"
     Write-Output "Word acceptance: accepted DOCX copied before PDF export."

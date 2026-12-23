@@ -171,7 +171,13 @@ export async function buildReport(
 			}),
 		);
 	}
+	const documentAuthor =
+		typeof reportMetadata.studentName === 'string'
+			? reportMetadata.studentName.trim()
+			: '';
 	const doc = new Document({
+		creator: documentAuthor,
+		lastModifiedBy: documentAuthor,
 		compatibility:
 			stylePreset === 'sto-strict'
 				? { doNotExpandShiftReturn: true }

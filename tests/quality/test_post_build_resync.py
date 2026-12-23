@@ -29,6 +29,7 @@ class PostBuildResyncTests(unittest.TestCase):
                 "run_word_post_build": WordPostBuildResult(140, 52, 38, 0, 0, "report.pdf"),
                 "normalize_front_matter_table_geometry": xml_changed,
                 "clear_dirty_fields": 3,
+                "sanitize_docx_metadata": False,
                 "count_pdf_pages": pdf_pages,
                 "export_docx_to_pdf": "report.pdf",
                 "resync_docx_page_count_from_pdf": (pdf_pages, "report.pdf"),
@@ -49,11 +50,13 @@ class PostBuildResyncTests(unittest.TestCase):
         mocks["resync_docx_page_count_from_pdf"].assert_not_called()
         mocks["export_docx_to_pdf"].assert_not_called()
         mocks["run_word_post_build"].assert_called_once()
+        mocks["sanitize_docx_metadata"].assert_called_once()
 
     def test_post_native_geometry_still_exports_and_resyncs(self):
         _, mocks = self.run_case(xml_changed=1)
         mocks["resync_docx_page_count_from_pdf"].assert_called_once()
         mocks["export_docx_to_pdf"].assert_called_once()
+        self.assertEqual(mocks["sanitize_docx_metadata"].call_count, 2)
 
     def test_pdf_mismatch_retains_resync(self):
         _, mocks = self.run_case(pdf_pages=141)
